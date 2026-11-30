@@ -212,6 +212,7 @@
 
   /* ---------- regras de negócio ---------- */
   var PASSO = ["Primeiro contato", "Retorno"];
+  var ETAPA_AG = { construindo: "montando o site", pronto: "site pronto, falta aprovar", aprovado: "aprovado, vai mandar em horário comercial", msg1_no_campo: "mensagem 1 no WhatsApp Web, falta o Enter", msg2_no_campo: "mensagem 2 no WhatsApp Web, falta o Enter", enviado: "enviado", retorno_no_campo: "retorno no WhatsApp Web, falta o Enter", retorno_enviado: "retorno enviado", conversando: "conversando", descartado: "descartado pela curadoria", sem_whatsapp: "número sem WhatsApp", erro: "deu erro", pediu_pra_parar: "pediu pra parar" };
   var DOR = { ifood: "depende do iFood", pdf: "cardápio em PDF", whatsapp: "tudo pelo WhatsApp", instagram: "só Instagram", agenda: "agenda por app" };
   function amostraUrl(p) {
     var mei = p.tipo === "mei";
@@ -238,7 +239,8 @@
   }
   function prospecGrupos() {
     var h = hoje();
-    var vivos = S.prospec.filter(function (p) { return (p.status === "fila" || p.status === "enviando") && !!p.previa; });
+    // site feito pelo agente: só entra no "pra hoje" pra aprovar; o envio depois é dele, pelo WhatsApp Web
+    var vivos = S.prospec.filter(function (p) { return (p.status === "fila" || p.status === "enviando") && !!p.previa && (!p.agente_etapa || p.agente_etapa === "pronto"); });
     return {
       doDia: vivos.filter(function (p) { return p.proximo && p.proximo <= h; }),
       depois: vivos.filter(function (p) { return !p.proximo || p.proximo > h; }),
@@ -295,6 +297,14 @@
   function itensHoje() {
     var h = hoje(), out = [];
     prospecGrupos().doDia.forEach(function (p) {
+      if (p.agente_etapa === "pronto") return out.push({
+        k: "site:" + p.id, tipo: "site", rot: "Site", ordem: 2, data: p.proximo,
+        titulo: "Aprovar o site de " + p.nome, sub: [DOR[p.dor] || "", p.cidade].filter(Boolean).join(", "), quando: "",
+        acoes: '<button class="bt" data-ver="' + esc(p.id) + '">' + IC.olho + "Ver o site</button>",
+        dir: { rot: "Aprovar", fn: function () { acaoProspec(p, "aprovar", "Aprovado. O agente manda em horário comercial"); } },
+        esq: { rot: "Descartar", fn: function () { acaoProspec(p, "parar", "Descartado"); } },
+        abre: function () { folhaSite(p); }
+      });
       out.push({
         k: "site:" + p.id, tipo: "site", rot: "Site", ordem: 2, data: p.proximo,
         titulo: "Mandar pro " + p.nome, sub: [PASSO[Math.min(Number(p.passo) || 0, 1)], DOR[p.dor] || "", p.cidade, vistasTxt(p)].filter(Boolean).join(", "),
@@ -405,7 +415,8 @@
       else if (acao === "respondeu" || acao === "parar") { p.status = acao === "parar" ? "parou" : "respondeu"; p.proximo = null; }
       else if (acao === "escolher") p.status = "selecionado";
       else if (acao === "devolver") p.status = "fila";
-    }, function () { p.status = antes.status; p.proximo = antes.proximo; }, function () {
+      else if (acao === "aprovar") p.agente_etapa = "aprovado";
+    }, function () { p.status = antes.status; p.proximo = antes.proximo; if (acao === "aprovar") p.agente_etapa = "pronto"; }, function () {
       api("/api/prospec/acao", { method: "POST", body: { id: p.id, acao: acao } })
         .then(function () { return Promise.all([api("/api/prospec"), acao === "respondeu" ? api("/api/leads") : null]); })
         .then(function (r) { S.prospec = r[0].prospec || S.prospec; if (r[1]) S.leads = r[1].leads || S.leads; guardaCache(); render(true); })
@@ -1141,10 +1152,12 @@
     abrirFolha(p.nome,
       '<p class="sub" style="margin:0;color:var(--suave);font-size:14px;">' + esc([p.consulta || p.ramo, [p.bairro, p.cidade].filter(Boolean).join(", "), DOR[p.dor] || ""].filter(Boolean).join(", ")) + "</p>" +
       (p.ex_slug ? '<div class="nums" style="grid-template-columns:1fr 1fr;"><div class="num"><b>' + (Number(p.ex_vistas) || 0) + '</b><span>vezes que abriu</span></div><div class="num"><b>' + (p.ex_expira ? dm(String(p.ex_expira).slice(0, 10)) : "-") + "</b><span>sai do ar</span></div></div>" : "") +
-      (vivo ? '<div class="rot">' + PASSO[passo] + (p.proximo ? ", " + quandoRel(p.proximo) : "") + '</div><div class="msg-grande">' + esc(mensagem(p)) + "</div>" +
+      (p.agente_etapa ? '<div class="rot">Agente: ' + esc(ETAPA_AG[p.agente_etapa] || p.agente_etapa) + "</div>" + (p.agente_nota ? '<p class="sub" style="margin:0;font-size:14px;">' + esc(p.agente_nota) + "</p>" : "") : "") +
+      (p.agente_etapa === "pronto" ? '<div class="msg-grande">' + esc(mensagem(p)) + '</div><div class="grade-bts"><button class="bt acento" data-ac="aprovar">Aprovar e enviar</button><button class="bt" data-ac="parar">Descartar</button></div>' : "") +
+      (vivo && !p.agente_etapa ? '<div class="rot">' + PASSO[passo] + (p.proximo ? ", " + quandoRel(p.proximo) : "") + '</div><div class="msg-grande">' + esc(mensagem(p)) + "</div>" +
         (wa ? '<a class="bt preto cheio" href="' + esc(wa) + '" target="_blank" rel="noopener">' + IC.wa + "Abrir no WhatsApp com a mensagem</a>" : '<button class="bt preto cheio" id="fIg">' + IC.ig + "Copiar e abrir Instagram</button>") : "") +
       '<div class="grade-bts"><button class="bt" id="fVer">' + IC.olho + "Ver o site</button>" + (/^https:\/\//.test(p.maps || "") ? '<button class="bt" id="fMaps">Maps</button>' : '<button class="bt" id="fInsta">Instagram</button>') + "</div>" +
-      (vivo ? '<div class="grade-bts"><button class="bt acento" data-ac="enviei">Enviei</button><button class="bt lead-bt" data-ac="respondeu">Respondeu</button><button class="bt" data-ac="pular">Amanhã</button><button class="bt" data-ac="parar">Parar</button></div>' : "") +
+      (vivo && !p.agente_etapa ? '<div class="grade-bts"><button class="bt acento" data-ac="enviei">Enviei</button><button class="bt lead-bt" data-ac="respondeu">Respondeu</button><button class="bt" data-ac="pular">Amanhã</button><button class="bt" data-ac="parar">Parar</button></div>' : "") +
       (p.status === "selecionado" ? '<button class="bt cheio" data-ac="devolver">Devolver pra reserva</button>' : "") +
       (p.status === "fila" && !p.previa ? '<button class="bt preto cheio" data-ac="escolher">Escolher pra virar site</button>' : ""),
       function (c) {
@@ -1155,7 +1168,7 @@
         c.querySelectorAll("[data-ac]").forEach(function (b) {
           b.onclick = function () {
             var a = b.dataset.ac; fecharFolha();
-            acaoProspec(p, a, { enviei: Number(p.passo) >= 1 ? "Encerrado" : "Retorno em 4 dias", respondeu: "Virou lead", pular: "Fica pra amanhã", parar: "Parado", devolver: "Voltou pra reserva", escolher: "Escolhido pra virar site" }[a]);
+            acaoProspec(p, a, { aprovar: "Aprovado. O agente manda em horário comercial", enviei: Number(p.passo) >= 1 ? "Encerrado" : "Retorno em 4 dias", respondeu: "Virou lead", pular: "Fica pra amanhã", parar: "Parado", devolver: "Voltou pra reserva", escolher: "Escolhido pra virar site" }[a]);
           };
         });
       });

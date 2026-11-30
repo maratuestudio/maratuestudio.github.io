@@ -224,13 +224,13 @@
     if (p.tipo === "mei") return [
       "Oi! Aqui é o Raphael, da MARATU. Montei um painel pro " + n + ": agenda com lembrete pro cliente, cobrança de parcela e quanto falta pro limite do MEI. Dá uma olhada: " + linkSite(p) + " Se gostar, me responde aqui.",
       "Conseguiu ver o painel? Uso o mesmo na minha empresa. Se quiser ver com os seus clientes de verdade, me manda os nomes que eu coloco.",
-      "Os apps de agenda cobram de R$40 a R$100 por mês, pra sempre. O painel sai por R$1.200, pago uma vez, e fica seu. Os detalhes estão em maratu.com.br/servicos",
+      "Os apps de agenda cobram de R$40 a R$100 por mês, pra sempre. O painel sai por R$1.700, pago uma vez, e fica seu. Os detalhes estão em maratu.com.br/servicos",
       "Vou parar por aqui pra não encher. O painel continua no link, se um dia quiser: " + linkSite(p)
     ][passo];
     return [
       "Oi! Aqui é o Raphael, da MARATU, um estúdio que faz sites pra pequeno negócio. Fiz uma página pro " + n + " pra mostrar como o site de vocês poderia ficar: " + linkSite(p) + " Se gostarem, me respondam aqui. Se não, sem problema.",
       "Conseguiram ver a página? Aqui estão outros sites que fiz: maratu.com.br/servicos",
-      "Pra colocar no ar com o endereço de vocês, sai por R$900, pago uma vez. Dá pra trocar o que quiser: texto, foto, horário. Se fizer sentido, é só responder aqui.",
+      "Pra colocar no ar com o endereço de vocês, sai por R$1.400, pago uma vez. Dá pra trocar o que quiser: texto, foto, horário. Se fizer sentido, é só responder aqui.",
       "Vou parar por aqui pra não encher. A página continua no link, se um dia quiserem: " + linkSite(p)
     ][passo];
   }

@@ -2633,7 +2633,7 @@
       '<div class="secao" id="escolhidos">Escolhidos <small>' + g.escolhidos.length + "</small></div>" +
       (g.escolhidos.length ? '<div class="cartao lista">' + g.escolhidos.map(function (p) {
         return '<div class="linha"><div class="o"><b>' + esc(p.nome) + "</b><small>" + esc([DOR[p.dor] || "", p.agente_etapa || "", p.cidade].filter(Boolean).join(", ")) + '</small></div><button class="bt" data-devolver="' + esc(p.id) + '">Devolver</button></div>';
-      }).join("") + "</div>" : '<p class="vazio">Nenhum escolhido. O agente escolhe 3 toda segunda.</p>');
+      }).join("") + "</div>" : '<p class="vazio">Nenhum escolhido. O agente escolhe 3 na segunda, na quarta e na sexta.</p>');
     var dir = '<div class="secao">Melhores candidatos</div>' + (res.length ? '<div class="cartao lista">' + res.slice(0, 12).map(function (p) {
       var meta = [DOR[p.dor] || "", p.consulta || p.ramo, p.cidade, p.seguidores ? Number(p.seguidores).toLocaleString("pt-BR") + " seguidores" : ""].filter(Boolean).join(", ");
       return '<div class="linha"><div class="o"><b>' + esc(p.nome) + "</b><small>" + esc(meta) + '</small></div><button class="bt" data-insta="' + esc(p.id) + '" aria-label="Instagram">' + IC.ig + '</button><button class="bt preto" data-esc="' + esc(p.id) + '">Escolher</button></div>';

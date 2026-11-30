@@ -211,7 +211,8 @@
   function desadiar(k) { var m = lerLS(ADIAR, {}); delete m[k]; gravarLS(ADIAR, m); }
 
   /* ---------- regras de negócio ---------- */
-  var PASSO = ["Primeiro contato", "Amostra", "Preço", "Despedida"];
+  var PASSO = ["Primeiro contato", "Retorno"];
+  var DOR = { ifood: "depende do iFood", pdf: "cardápio em PDF", whatsapp: "tudo pelo WhatsApp", instagram: "só Instagram", agenda: "agenda por app" };
   function amostraUrl(p) {
     var mei = p.tipo === "mei";
     var q = new URLSearchParams({ ramo: p.ramo || (mei ? "saude" : "cafe"), nome: p.nome || "" });
@@ -220,20 +221,12 @@
   }
   function linkSite(p) { return p.previa || amostraUrl(p); }
   function mensagem(p) {
-    var n = p.nome || "", passo = Math.min(Number(p.passo) || 0, 3);
-    if (p.tipo === "mei") return [
-      "Oi! Aqui é o Raphael, da MARATU. Montei um painel pro " + n + ": agenda com lembrete pro cliente, cobrança de parcela e quanto falta pro limite do MEI. Dá uma olhada: " + linkSite(p) + " Se gostar, me responde aqui.",
-      "Conseguiu ver o painel? Uso o mesmo na minha empresa. Se quiser ver com os seus clientes de verdade, me manda os nomes que eu coloco.",
-      "Os apps de agenda cobram de R$40 a R$100 por mês, pra sempre. O painel sai por R$1.700, pago uma vez, e fica seu. Os detalhes estão em maratu.com.br/servicos",
-      "Vou parar por aqui pra não encher. O painel continua no link, se um dia quiser: " + linkSite(p)
-    ][passo];
-    return [
-      "Oi! Aqui é o Raphael, da MARATU, um estúdio que faz sites pra pequeno negócio. Fiz uma página pro " + n + " pra mostrar como o site de vocês poderia ficar: " + linkSite(p) + " Se gostarem, me respondam aqui. Se não, sem problema.",
-      "Conseguiram ver a página? Aqui estão outros sites que fiz: maratu.com.br/servicos",
-      "Pra colocar no ar com o endereço de vocês, sai por R$1.400, pago uma vez. Dá pra trocar o que quiser: texto, foto, horário. Se fizer sentido, é só responder aqui.",
-      "Vou parar por aqui pra não encher. A página continua no link, se um dia quiserem: " + linkSite(p)
-    ][passo];
+    var n = p.nome || "", passo = Math.min(Number(p.passo) || 0, 1);
+    if (passo === 0 && p.mensagem) return p.mensagem + (p.mensagem2 ? "\n\n" + p.mensagem2 : "");
+    if (passo === 1) return "Oi, aqui é o Raphael de novo. O exemplo do site " + (n ? "de " + n + " " : "") + "continua no ar" + (p.ex_expira ? " até " + dm(String(p.ex_expira).slice(0, 10)) : "") + ": " + linkSite(p) + "\nSe não fizer sentido agora, tudo bem, não mando mais mensagem.";
+    return "Oi, tudo bem? Sou o Raphael, da MARATU, trabalho construindo sites pra pequenos negócios. Montei um exemplo de como ficaria o site " + (n ? "de " + n : "de vocês") + ": " + linkSite(p) + "\nMe diz o que achou?";
   }
+  function waProspec(p) { var t = soDigitos(p.whats); if (t.length < 10) t = soDigitos(p.telefone); if (t.length >= 10 && t.length <= 11) t = "55" + t; return t.length >= 12 ? "https://wa.me/" + t + "?text=" + encodeURIComponent(mensagem(p)) : ""; }
   function igUrl(p) {
     if (p.instagram) return "https://www.instagram.com/" + encodeURIComponent(p.instagram) + "/";
     return "https://www.google.com/search?q=" + encodeURIComponent(p.nome + " " + (p.cidade || "") + " instagram");
@@ -250,7 +243,7 @@
       doDia: vivos.filter(function (p) { return p.proximo && p.proximo <= h; }),
       depois: vivos.filter(function (p) { return !p.proximo || p.proximo > h; }),
       escolhidos: S.prospec.filter(function (p) { return p.status === "selecionado"; }),
-      reserva: S.prospec.filter(function (p) { return p.status === "fila" && !p.previa && !(Number(p.passo) > 0); }),
+      reserva: S.prospec.filter(function (p) { return p.status === "fila" && !p.previa && !(Number(p.passo) > 0) && p.veredito === "candidato"; }),
       noAr: S.prospec.filter(function (p) { return !!p.ex_slug && p.status !== "parou" && p.status !== "encerrado"; })
     };
   }
@@ -304,10 +297,10 @@
     prospecGrupos().doDia.forEach(function (p) {
       out.push({
         k: "site:" + p.id, tipo: "site", rot: "Site", ordem: 2, data: p.proximo,
-        titulo: "Mandar pro " + p.nome, sub: [PASSO[Math.min(Number(p.passo) || 0, 3)], p.cidade, vistasTxt(p)].filter(Boolean).join(", "),
+        titulo: "Mandar pro " + p.nome, sub: [PASSO[Math.min(Number(p.passo) || 0, 1)], DOR[p.dor] || "", p.cidade, vistasTxt(p)].filter(Boolean).join(", "),
         quando: p.proximo < h ? quandoRel(p.proximo) : (Number(p.ex_vistas) ? "abriu " + p.ex_vistas + "x" : ""),
-        acoes: '<button class="bt preto" data-ig="' + esc(p.id) + '">' + IC.ig + 'Copiar e abrir</button><button class="bt" data-ver="' + esc(p.id) + '">Ver o site</button>',
-        dir: { rot: "Enviei", fn: function () { acaoProspec(p, "enviei", "Próximo toque agendado"); } },
+        acoes: (waProspec(p) ? '<a class="bt preto" href="' + esc(waProspec(p)) + '" target="_blank" rel="noopener">' + IC.wa + "WhatsApp</a>" : '<button class="bt preto" data-ig="' + esc(p.id) + '">' + IC.ig + "Copiar e abrir</button>") + '<button class="bt" data-ver="' + esc(p.id) + '">Ver o site</button>',
+        dir: { rot: "Enviei", fn: function () { acaoProspec(p, "enviei", Number(p.passo) >= 1 ? "Encerrado" : "Retorno em 4 dias"); } },
         esq: { rot: "Amanhã", fn: function () { acaoProspec(p, "pular", "Fica pra amanhã"); } },
         abre: function () { folhaSite(p); }
       });
@@ -408,7 +401,7 @@
     if (acao === "enviei" || acao === "respondeu" || acao === "parar") conta("site");
     executar(txt, function () {
       if (acao === "pular") p.proximo = somaDias(hoje(), 1);
-      else if (acao === "enviei") p.proximo = somaDias(hoje(), 3);
+      else if (acao === "enviei") p.proximo = Number(p.passo) >= 1 ? null : somaDias(hoje(), 4);
       else if (acao === "respondeu" || acao === "parar") { p.status = acao === "parar" ? "parou" : "respondeu"; p.proximo = null; }
       else if (acao === "escolher") p.status = "selecionado";
       else if (acao === "devolver") p.status = "fila";
@@ -1144,12 +1137,12 @@
 
   /* --- site (abordagem) --- */
   function folhaSite(p) {
-    var passo = Math.min(Number(p.passo) || 0, 3), vivo = (p.status === "fila" || p.status === "enviando") && !!p.previa;
+    var passo = Math.min(Number(p.passo) || 0, 1), vivo = (p.status === "fila" || p.status === "enviando") && !!p.previa, wa = waProspec(p);
     abrirFolha(p.nome,
-      '<p class="sub" style="margin:0;color:var(--suave);font-size:14px;">' + esc([p.consulta || p.ramo, [p.bairro, p.cidade].filter(Boolean).join(", ")].filter(Boolean).join(", ")) + "</p>" +
+      '<p class="sub" style="margin:0;color:var(--suave);font-size:14px;">' + esc([p.consulta || p.ramo, [p.bairro, p.cidade].filter(Boolean).join(", "), DOR[p.dor] || ""].filter(Boolean).join(", ")) + "</p>" +
       (p.ex_slug ? '<div class="nums" style="grid-template-columns:1fr 1fr;"><div class="num"><b>' + (Number(p.ex_vistas) || 0) + '</b><span>vezes que abriu</span></div><div class="num"><b>' + (p.ex_expira ? dm(String(p.ex_expira).slice(0, 10)) : "-") + "</b><span>sai do ar</span></div></div>" : "") +
       (vivo ? '<div class="rot">' + PASSO[passo] + (p.proximo ? ", " + quandoRel(p.proximo) : "") + '</div><div class="msg-grande">' + esc(mensagem(p)) + "</div>" +
-        '<button class="bt preto cheio" id="fIg">' + IC.ig + "Copiar e abrir Instagram</button>" : "") +
+        (wa ? '<a class="bt preto cheio" href="' + esc(wa) + '" target="_blank" rel="noopener">' + IC.wa + "Abrir no WhatsApp com a mensagem</a>" : '<button class="bt preto cheio" id="fIg">' + IC.ig + "Copiar e abrir Instagram</button>") : "") +
       '<div class="grade-bts"><button class="bt" id="fVer">' + IC.olho + "Ver o site</button>" + (/^https:\/\//.test(p.maps || "") ? '<button class="bt" id="fMaps">Maps</button>' : '<button class="bt" id="fInsta">Instagram</button>') + "</div>" +
       (vivo ? '<div class="grade-bts"><button class="bt acento" data-ac="enviei">Enviei</button><button class="bt lead-bt" data-ac="respondeu">Respondeu</button><button class="bt" data-ac="pular">Amanhã</button><button class="bt" data-ac="parar">Parar</button></div>' : "") +
       (p.status === "selecionado" ? '<button class="bt cheio" data-ac="devolver">Devolver pra reserva</button>' : "") +
@@ -1162,20 +1155,20 @@
         c.querySelectorAll("[data-ac]").forEach(function (b) {
           b.onclick = function () {
             var a = b.dataset.ac; fecharFolha();
-            acaoProspec(p, a, { enviei: "Próximo toque agendado", respondeu: "Virou lead", pular: "Fica pra amanhã", parar: "Parado", devolver: "Voltou pra reserva", escolher: "Escolhido pra virar site" }[a]);
+            acaoProspec(p, a, { enviei: Number(p.passo) >= 1 ? "Encerrado" : "Retorno em 4 dias", respondeu: "Virou lead", pular: "Fica pra amanhã", parar: "Parado", devolver: "Voltou pra reserva", escolher: "Escolhido pra virar site" }[a]);
           };
         });
       });
   }
   function folhaReserva() {
     var lim = 30, f = "";
-    var cand = prospecGrupos().reserva.sort(function (a, b) { return (Number(b.seguidores) || 0) - (Number(a.seguidores) || 0) || (Number(b.avaliacoes) || 0) - (Number(a.avaliacoes) || 0); });
+    var cand = prospecGrupos().reserva.sort(function (a, b) { return (Number(b.score) || 0) - (Number(a.score) || 0) || (Number(b.seguidores) || 0) - (Number(a.seguidores) || 0); });
     abrirFolha("Reserva", campo("Filtrar", '<input id="rFil" type="search" autocomplete="off">') + '<div class="cartao lista" id="rLista" style="box-shadow:none;"></div>', function (c) {
       function pinta() {
         var q = f.toLowerCase().trim();
         var vis = q ? cand.filter(function (p) { return [p.nome, p.ramo, p.consulta, p.cidade, p.bairro].join(" ").toLowerCase().indexOf(q) >= 0; }) : cand;
         c.querySelector("#rLista").innerHTML = (vis.length ? vis.slice(0, lim).map(function (p) {
-          var meta = [p.consulta || p.ramo, p.cidade, p.seguidores ? Number(p.seguidores).toLocaleString("pt-BR") + " seguidores" : ""].filter(Boolean).join(", ");
+          var meta = [DOR[p.dor] || "", p.consulta || p.ramo, p.cidade, p.seguidores ? Number(p.seguidores).toLocaleString("pt-BR") + " seguidores" : ""].filter(Boolean).join(", ");
           return '<div class="linha"><div class="o"><b>' + esc(p.nome) + "</b><small>" + esc(meta) + '</small></div><button class="bt" data-insta="' + esc(p.id) + '" aria-label="Instagram">' + IC.ig + '</button><button class="bt preto" data-esc="' + esc(p.id) + '">Escolher</button></div>';
         }).join("") : '<p class="vazio" style="color:var(--suave);padding:12px 0;">Nada com esse filtro.</p>') +
           (vis.length > lim ? '<button class="bt-link" id="rMais">Mais 30 de ' + vis.length + "</button>" : "");
@@ -1199,7 +1192,7 @@
       campo("Nicho", '<select id="bN">' + grupos + "</select>") +
       campo("Onde", '<select id="bO"><option value="capitais">As 27 capitais</option><option value="grandes">As 40 maiores cidades</option><option value="cidade">Uma cidade</option></select>') +
       '<div id="bCid" hidden>' + campo("Cidade", '<input id="bC" autocomplete="off">') + "</div>" +
-      '<label class="marcar"><input type="checkbox" id="bS" checked> Repetir toda segunda</label>' +
+      
       '<button class="bt acento cheio" id="bOk">Buscar</button><p class="sub" id="bRes" style="margin:0;font-size:14px;font-weight:700;"></p>',
       function (c) {
         c.querySelector("#bO").onchange = function () { c.querySelector("#bCid").hidden = this.value !== "cidade"; };
@@ -1211,10 +1204,7 @@
           api("/api/prospec/buscar", { method: "POST", body: b }).then(function (d) {
             ok.disabled = false;
             if (d.erro) { c.querySelector("#bRes").textContent = "Erro: " + d.erro; return; }
-            c.querySelector("#bRes").textContent = d.agendado ? "Buscando em " + d.agendado + " cidades. Os negócios entram aos poucos." : d.vistos + " vistos, " + d.novos + " novos na reserva.";
-            if (c.querySelector("#bS").checked && !S.buscas.some(function (x) { return x.consulta === b.consulta && x.cidade === b.cidade; })) {
-              S.buscas.push(b); api("/api/prospec/buscas", { method: "PUT", body: { buscas: S.buscas } }).catch(function () {});
-            }
+            c.querySelector("#bRes").textContent = d.agendado ? "Buscando em " + d.agendado + " cidades. Os negócios entram aos poucos e passam pela verificação." : d.vistos + " vistos, " + d.novos + " novos. A verificação analisa em seguida.";
             api("/api/prospec").then(function (d2) { S.prospec = d2.prospec || S.prospec; render(true); });
           }).catch(function () { ok.disabled = false; c.querySelector("#bRes").textContent = "Não deu pra buscar agora."; });
         };
@@ -2567,12 +2557,6 @@
     raiz.querySelectorAll("[data-leadst]").forEach(function (b) { b.onclick = function () { leadFiltro = b.dataset.leadst; render(true); }; });
     raiz.querySelectorAll("[data-esc]").forEach(function (b) { b.onclick = function () { var p = porId(S.prospec, b.dataset.esc); if (p) acaoProspec(p, "escolher", "Escolhido pra virar site"); }; });
     raiz.querySelectorAll("[data-insta]").forEach(function (b) { b.onclick = function () { var p = porId(S.prospec, b.dataset.insta); if (p) abrir(igUrl(p)); }; });
-    raiz.querySelectorAll("[data-buscatira]").forEach(function (b) {
-      confirmaDuplo(b, "Tirar?", function () {
-        var i = Number(b.dataset.buscatira); S.buscas = S.buscas.filter(function (x, j) { return j !== i; }); render(true); aviso("Busca semanal tirada");
-        api("/api/prospec/buscas", { method: "PUT", body: { buscas: S.buscas } }).catch(function () { aviso("Não salvou. Confira a internet."); });
-      });
-    });
     raiz.querySelectorAll("[data-orcapaga]").forEach(function (b) {
       confirmaDuplo(b, "Apagar?", function () {
         var id = b.dataset.orcapaga; S.orcamentos = (S.orcamentos || []).filter(function (x) { return String(x.id) !== id; });
@@ -2619,28 +2603,29 @@
         return '<div class="linha toca" data-site="' + esc(p.id) + '"><div class="o"><b>' + esc(p.nome) + "</b><small>" + (n ? "abriu " + n + "x" + (p.ex_ultima ? ", última " + quandoRel(diaLocal(p.ex_ultima)) : "") : "não abriu ainda") + (p.ex_expira ? ", sai do ar em " + dm(String(p.ex_expira).slice(0, 10)) : "") + "</small></div>" + IC.seta + "</div>";
       }).join("") + "</div>" : "") +
       (g.depois.length ? '<div class="secao">Aguardando <small>' + g.depois.length + '</small></div><div class="cartao lista">' + g.depois.slice().sort(function (x, y) { return (x.proximo || "9") < (y.proximo || "9") ? -1 : 1; }).map(function (p) {
-        return '<div class="linha toca" data-site="' + esc(p.id) + '"><div class="o"><b>' + esc(p.nome) + "</b><small>" + PASSO[Math.min(Number(p.passo) || 0, 3)] + (p.proximo ? " em " + dm(p.proximo) : "") + "</small></div>" + IC.seta + "</div>";
+        return '<div class="linha toca" data-site="' + esc(p.id) + '"><div class="o"><b>' + esc(p.nome) + "</b><small>" + PASSO[Math.min(Number(p.passo) || 0, 1)] + (p.proximo ? " em " + dm(p.proximo) : "") + "</small></div>" + IC.seta + "</div>";
       }).join("") + "</div>" : "");
     if (!dir) dir = '<div class="secao">No ar</div><p class="vazio">Nenhum site no ar.</p>';
     return topo + colunas(esq, dir);
   }
   function sitesProspectar(g) {
-    var res = g.reserva.slice().sort(function (a, b) { return (Number(b.seguidores) || 0) - (Number(a.seguidores) || 0) || (Number(b.avaliacoes) || 0) - (Number(a.avaliacoes) || 0); });
-    var esq = '<div class="nums">' + numBt(res.length, "na reserva", "data-reserva") + numBt(g.escolhidos.length, "escolhidos", 'data-rola="escolhidos"') + numBt((S.buscas || []).length, "buscas semanais", 'data-rola="buscasSem"') + "</div>" +
-      '<div class="grade-bts"><button class="bt" data-reserva>Ver a reserva toda</button><button class="bt acento" data-buscar>Buscar negócios</button></div>' +
-      '<div class="secao" id="escolhidos">Escolhidos pra virar site <small>' + g.escolhidos.length + "</small></div>" +
+    var res = g.reserva.slice().sort(function (a, b) { return (Number(b.score) || 0) - (Number(a.score) || 0) || (Number(b.seguidores) || 0) - (Number(a.seguidores) || 0); });
+    var cont = { candidato: 0, tem_site: 0, fraco: 0, parado: 0, sem_instagram: 0, ig_fechado: 0, falta: 0 };
+    S.prospec.forEach(function (p) { if (p.status !== "fila") return; if (!p.veredito) cont.falta++; else cont[p.veredito] = (cont[p.veredito] || 0) + 1; });
+    var esq = '<div class="nums">' + numBt(res.length, "candidatos", "data-reserva") + numBt(g.escolhidos.length, "escolhidos", 'data-rola="escolhidos"') + '<div class="num"><b>' + cont.falta + "</b><span>a verificar</span></div>" + "</div>" +
+      '<div class="grade-bts"><button class="bt" data-reserva>Ver todos os candidatos</button><button class="bt acento" data-buscar>Buscar negócios</button></div>' +
+      '<div class="secao">Verificação</div><div class="cartao lista">' + [["candidato", "Precisam de site"], ["tem_site", "Já têm site ou cardápio online"], ["fraco", "Agenda por app"], ["parado", "Instagram parado há mais de 30 dias"], ["sem_instagram", "Sem Instagram no Google"], ["ig_fechado", "Instagram pessoal ou fechado"]].map(function (x) {
+        return '<div class="linha"><div class="o"><b>' + x[1] + '</b></div><span class="n">' + (cont[x[0]] || 0) + "</span></div>";
+      }).join("") + "</div>" +
+      '<div class="secao" id="escolhidos">Escolhidos <small>' + g.escolhidos.length + "</small></div>" +
       (g.escolhidos.length ? '<div class="cartao lista">' + g.escolhidos.map(function (p) {
-        return '<div class="linha"><div class="o"><b>' + esc(p.nome) + "</b><small>" + esc([p.consulta || p.ramo, p.cidade].filter(Boolean).join(", ")) + '</small></div><button class="bt" data-devolver="' + esc(p.id) + '">Devolver</button></div>';
-      }).join("") + "</div>" : '<p class="vazio">Nenhum escolhido.</p>') +
-      '<div class="secao" id="buscasSem">Buscas toda segunda</div>' +
-      ((S.buscas || []).length ? '<div class="cartao lista">' + S.buscas.map(function (b, i) {
-        return '<div class="linha"><div class="o"><b>' + esc(b.consulta) + "</b><small>" + esc(b.cidade === "capitais" ? "as 27 capitais" : b.cidade === "grandes" ? "as 40 maiores cidades" : b.cidade) + '</small></div><button class="ico-bt copia-link" data-buscatira="' + i + '" aria-label="Tirar">' + IC.x + "</button></div>";
-      }).join("") + "</div>" : '<p class="vazio">Nenhuma busca semanal.</p>');
-    var dir = '<div class="secao">Melhores da reserva</div>' + (res.length ? '<div class="cartao lista">' + res.slice(0, 12).map(function (p) {
-      var meta = [p.consulta || p.ramo, p.cidade, p.seguidores ? Number(p.seguidores).toLocaleString("pt-BR") + " seguidores" : ""].filter(Boolean).join(", ");
+        return '<div class="linha"><div class="o"><b>' + esc(p.nome) + "</b><small>" + esc([DOR[p.dor] || "", p.agente_etapa || "", p.cidade].filter(Boolean).join(", ")) + '</small></div><button class="bt" data-devolver="' + esc(p.id) + '">Devolver</button></div>';
+      }).join("") + "</div>" : '<p class="vazio">Nenhum escolhido. O agente escolhe 3 toda segunda.</p>');
+    var dir = '<div class="secao">Melhores candidatos</div>' + (res.length ? '<div class="cartao lista">' + res.slice(0, 12).map(function (p) {
+      var meta = [DOR[p.dor] || "", p.consulta || p.ramo, p.cidade, p.seguidores ? Number(p.seguidores).toLocaleString("pt-BR") + " seguidores" : ""].filter(Boolean).join(", ");
       return '<div class="linha"><div class="o"><b>' + esc(p.nome) + "</b><small>" + esc(meta) + '</small></div><button class="bt" data-insta="' + esc(p.id) + '" aria-label="Instagram">' + IC.ig + '</button><button class="bt preto" data-esc="' + esc(p.id) + '">Escolher</button></div>';
-    }).join("") + "</div>" + (res.length > 12 ? '<button class="bt-link" data-reserva style="justify-self:start;color:var(--tinta-sobre-tela);">Mais ' + (res.length - 12) + " na reserva</button>" : "") :
-      '<div class="cartao vazio-acao"><b>A reserva está vazia</b><button class="bt acento" data-buscar>Buscar negócios</button></div>');
+    }).join("") + "</div>" + (res.length > 12 ? '<button class="bt-link" data-reserva style="justify-self:start;color:var(--tinta-sobre-tela);">Mais ' + (res.length - 12) + " candidatos</button>" : "") :
+      '<div class="cartao vazio-acao"><b>Nenhum candidato verificado ainda</b><button class="bt acento" data-buscar>Buscar negócios</button></div>');
     return colunas(esq, dir);
   }
   var STL = { novo: ["Novo", "t-site"], conversando: ["Conversando", "t-lead"], fechado: ["Fechado", "t-feito"], perdido: ["Perdido", "t-loja"] };

@@ -49,6 +49,8 @@ function cobre(ctx, im, x, y, w, h, ax = .5, ay = .5) {
   ctx.drawImage(im, sx, sy, sw, sh, x, y, w, h);
 }
 const visivel = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+// shader caro: redesenha na hora quando a rolagem ou o mouse mudam a cena (chave), e a 30 qps quando só o tempo corre
+const vez = (o, chave, ms) => { if (chave !== o.chave || !(ms - o.ms < 32)) { o.chave = chave; o.ms = ms; return true; } return false; };
 
 // movimento reduzido: sem zapping e sem animação que corre sozinha (?motion força tudo)
 const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches && !new URLSearchParams(location.search).has('motion');
@@ -56,7 +58,7 @@ const tempo = ms => reduzir ? 0 : ms / 1000;
 
 const mundos = [];
 const registra = m => { m.sec = document.getElementById(m.id); mundos.push(m); };
-window.PF = { reduzir, tempo, extras: [], DPR, $, mouse, clamp, eio, eout, carrega, espera, progresso, registra, gl, cobre, visivel, AMARELO: '#F9BF00' };
+window.PF = { reduzir, tempo, extras: [], DPR, $, mouse, clamp, eio, eout, carrega, espera, progresso, registra, gl, cobre, visivel, vez, AMARELO: '#F9BF00' };
 
 const pill = () => [...document.querySelectorAll('.pill [data-ir]')];
 let atual = null;

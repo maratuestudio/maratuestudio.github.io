@@ -57,6 +57,8 @@ ${PF.CEU_SKY}
 void main(){
   // antes da noite, o fundo vem do preto do fim da Tropicalíssima
   // no fim da seção o fundo sobe com a página; desenha no lugar da tela, igual à Splendore
+  // antes da noite começar o fundo é só o preto da Tropicalíssima
+  if (noite <= 0.) { gl_FragColor = vec4(vec3(.067), 1.); return; }
   gl_FragColor = vec4(mix(vec3(.067), ceuSky(vec2(v.x, v.y - topo)), noite), 1.);
 }`);
 function tamanho() { fx.tamanho(innerWidth, innerHeight, Math.min(DPR, 1.25)); }
@@ -99,6 +101,7 @@ function leque(abre) {
   });
 }
 let iniciou = false;
+const ritmo = {};
 const caixaFundo = $('.sk-fundo');
 function quadro(ms) {
   // o céu é fixo na tela e só aparece enquanto o Sky está à vista
@@ -109,7 +112,9 @@ function quadro(ms) {
   const noite = eio(clamp(1 - r.top / innerHeight));
   tom += (tomAlvo - tom) * .05;
   PF.skyTom = tom;
-  fx.desenha({ res: [fundo.width, fundo.height], css: [innerWidth, innerHeight], topo: fundo.getBoundingClientRect().top / innerHeight, t, noite, tom, m: [mouse.x / innerWidth, 1 - mouse.y / innerHeight] });
+  const topo = fundo.getBoundingClientRect().top / innerHeight, mx = mouse.x / innerWidth, my = 1 - mouse.y / innerHeight;
+  if (PF.vez(ritmo, `${topo.toFixed(4)} ${noite.toFixed(4)} ${tom.toFixed(4)} ${mx.toFixed(3)} ${my.toFixed(3)} ${fundo.width}x${fundo.height}`, ms))
+    fx.desenha({ res: [fundo.width, fundo.height], css: [innerWidth, innerHeight], topo, t, noite, tom, m: [mx, my] });
   sec.style.setProperty('--noite', noite.toFixed(3));
   // passes em leque
   if (visivel(lineup)) {

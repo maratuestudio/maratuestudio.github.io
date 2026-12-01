@@ -11,7 +11,9 @@ const PALETA = ['#C8501A', '#0E3272', '#1D6E4F', '#D4960A', '#EDE6DA', '#1E1C1A'
 
 /* ---------- pilha 3D com física simples (esferas) ---------- */
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, toque ? 1.5 : 1.75));
+// resolução adaptativa: começa nítida; se a placa não segura 60 qps por meio segundo, desce um degrau (até 1,25)
+let pilhaPR = Math.min(devicePixelRatio, toque ? 1.5 : 1.75), pilhaLento = 0, pilhaUltQ = -1e9;
+renderer.setPixelRatio(pilhaPR);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -26,8 +28,9 @@ sol.shadow.radius = 4; sol.shadow.bias = -.0005; cena.add(sol);
 const chao = new THREE.Mesh(new THREE.PlaneGeometry(60, 20), new THREE.ShadowMaterial({ opacity: .16 }));
 chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; cena.add(chao);
 
-let meiaA = 1, meiaL = 1, pisoY = -3, xMin = -5, xMax = 5;
+let meiaA = 1, meiaL = 1, pisoY = -3, xMin = -5, xMax = 5, pilhaSuja = true, pilhaAss = NaN, pilhaMs = -1e9;
 function medir() {
+  pilhaSuja = true;
   const W = el.clientWidth, H = el.clientHeight; renderer.setSize(W, H, false);
   cam.aspect = W / H; cam.updateProjectionMatrix();
   meiaA = Math.tan(THREE.MathUtils.degToRad(15)) * 14; meiaL = meiaA * cam.aspect;
@@ -277,39 +280,34 @@ function quadroPosters() {
     const x = sg * (ad < 1 ? ad * passo : passo + (ad - 1) * passo * .42);
     const z = -Math.min(ad, 4) * 220, ry = -clamp(d, -1, 1) * 42 + (ad < .5 ? mx * 10 : 0), rx = ad < .5 ? -my * 8 : 0;
     f.style.transform = `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,0,${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg)`;
-    f.style.zIndex = 100 - Math.round(ad * 10);
+    const zi = String(100 - Math.round(ad * 10)); if (f.style.zIndex !== zi) f.style.zIndex = zi;
     f.style.opacity = clamp(4.2 - ad).toFixed(3);
-    f.style.filter = `brightness(${(1 - Math.min(ad, 3) * .18).toFixed(3)})`;
+    f.style.setProperty('--sombra', (Math.min(ad, 3) * .18).toFixed(3));
   });
   const atual = Math.round(c);
   if (atual !== ultP) { ultP = atual; pnum.textContent = String(atual + 1).padStart(2, '0'); pnome.textContent = posters[atual].dataset.nome; }
 }
 
-/* ---------- 5. o site ao vivo: a rolagem daqui rola o site de verdade ---------- */
+/* ---------- 5. o site: a rolagem daqui rola o site ----------
+   a home vem capturada tela a tela (maratu-tests/pf-site-captura.mjs) e corre por transform:
+   dois sites vivos em iframe travavam a rolagem e traziam o convite d'O Prático por cima */
 const siteSec = $('.mr-site'), tela = $('#mr-tela'), cel = $('#mr-cel');
-const SITES = [{ box: tela, vista: tela.querySelector('.mr-tela__vista'), fr: tela.querySelector('iframe'), w: 1440, h: 900 },
-  { box: cel, vista: cel.querySelector('.mr-cel__vista'), fr: cel.querySelector('iframe'), w: 390, h: 844 }];
+const SITES = [{ box: tela, vista: tela.querySelector('.mr-tela__vista'), w: 1440, h: 900 },
+  { box: cel, vista: cel.querySelector('.mr-cel__vista'), w: 390, h: 844 }];
+SITES.forEach(s => { s.rolo = s.vista.querySelector('.mr-rolo'); s.total = +s.rolo.dataset.total; s.y = -1; });
+let siteCarregou = false;
 function medeSite() {
-  SITES.forEach(s => {
-    const esc = s.vista.clientWidth / s.w;
-    s.vista.style.height = (s.h * esc) + 'px';
-    Object.assign(s.fr.style, { width: s.w + 'px', height: s.h + 'px', transform: `scale(${esc})` });
-  });
+  SITES.forEach(s => { s.esc = s.vista.clientWidth / s.w; s.vista.style.height = (s.h * s.esc) + 'px'; s.y = -1; });
 }
 function quadroSite() {
-  const r = siteSec.getBoundingClientRect();
-  if (!SITES[0].fr.src && r.top < innerHeight * 2) SITES.forEach(s => { s.fr.src = '/?vitrine=portfolio'; });
   const p = progresso(siteSec), H = innerHeight;
   const kT = eout(clamp(p / .14)), kC = eout(clamp((p - .06) / .14)), k = eio(clamp((p - .14) / .78));
   tela.style.transform = `translateY(-50%) translateY(${((1 - kT) * H * .7).toFixed(1)}px) rotate(${((1 - kT) * -3).toFixed(2)}deg)`;
   cel.style.transform = `translateY(-50%) translateY(${((1 - kC) * H * .9 + (p - .5) * -60).toFixed(1)}px) rotate(${((1 - kC) * 6).toFixed(2)}deg)`;
   SITES.forEach((s, i) => {
-    try {
-      const w = s.fr.contentWindow, d = s.fr.contentDocument; if (!d || !d.documentElement) return;
-      const max = d.documentElement.scrollHeight - s.h; if (max <= 0) return;
-      const alvo = Math.round(max * (i ? clamp(k * 1.08) : k));
-      if (Math.abs(w.scrollY - alvo) > 1) w.scrollTo({ top: alvo, behavior: 'instant' });
-    } catch (e) {}
+    const max = s.total - s.h; if (max <= 0) return;
+    const y = (max * (i ? clamp(k * 1.08) : k) * s.esc).toFixed(1);
+    if (y !== s.y) { s.y = y; s.rolo.style.transform = `translate3d(0,${-y}px,0)`; }
   });
 }
 let relogio = 0, t0 = 0, comecou = false;
@@ -320,13 +318,36 @@ function quadro(ms) {
   if (visivel(nomeSec) && X.length) quadroNome();
   if (visivel(palSec)) quadroPaleta();
   if (visivel(posSec)) quadroPosters();
+  // as capturas do site começam a baixar duas telas antes da cena
+  if (!siteCarregou && siteSec.getBoundingClientRect().top < innerHeight * 3) {
+    siteCarregou = true;
+    siteSec.querySelectorAll('.mr-rolo img').forEach(im => {
+      if (im.dataset.srcset) im.srcset = im.dataset.srcset; if (im.dataset.src) im.src = im.dataset.src;
+    });
+  }
   if (visivel(siteSec)) quadroSite();
   if (visivel(pilhaSec) && corpos.length) {
+    // intervalo entre quadros com a pilha na tela: acima de 24 ms conta como lento
+    const fdt = ms - pilhaUltQ; pilhaUltQ = ms;
+    if (fdt < 100) pilhaLento = fdt > 24 ? pilhaLento + 1 : Math.max(0, pilhaLento - 1);
     const r = pilhaSec.getBoundingClientRect();
     if (!comecou && r.top < innerHeight * .9) comecou = true;
     if (comecou) { relogio += dt; for (const c of corpos) if (!c.vivo && relogio > c.nasce) soltar(c); lerPtr(); passo(dt / 2); passo(dt / 2); }
     sol.position.x += ((-5 + (mouse.x / innerWidth - .5) * 14) - sol.position.x) * .06;
-    renderer.render(cena, cam);
+    // queda, empurrão ou luz andando: desenha todo quadro. Pilha assentada só se acomoda devagar
+    // (0,5 a 4 px por quadro): 30 qps. Tudo parado: o quadro anterior fica na tela.
+    let d = Math.abs(sol.position.x - pilhaAss) * .2;
+    for (const c of corpos) {
+      if (!c.vivo) continue;
+      const q = c.g.quaternion, u = c.ult;
+      d = Math.max(d, u ? Math.max(Math.abs(c.p.x - u[0]), Math.abs(c.p.y - u[1]), Math.abs(c.p.z - u[2]), Math.abs(q.x - u[3]), Math.abs(q.y - u[4]), Math.abs(q.z - u[5]), Math.abs(q.w - u[6])) : 1);
+    }
+    const rapido = pilhaSuja || ptrAtivo || d > .05;
+    if (rapido || (d > 5e-4 && !(ms - pilhaMs < 32))) {
+      for (const c of corpos) if (c.vivo) { const q = c.g.quaternion; c.ult = [c.p.x, c.p.y, c.p.z, q.x, q.y, q.z, q.w]; }
+      if (pilhaLento > 15 && pilhaPR > 1.25) { pilhaPR = Math.max(1.25, pilhaPR - .25); pilhaLento = 0; renderer.setPixelRatio(pilhaPR); medir(); }
+      renderer.render(cena, cam); pilhaAss = sol.position.x; pilhaSuja = false; pilhaMs = ms;
+    }
   }
 }
 medeLuas(); medeSite();

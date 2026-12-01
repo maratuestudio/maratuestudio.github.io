@@ -42,11 +42,18 @@ vec3 fachada(vec2 u){
   for (int i = 0; i < 28; i++){ float a = float(i)*2.39996; float d = sqrt(float(i+1)/28.); s += texture2D(P, f + vec2(cos(a), sin(a)*par)*r*d).rgb; }
   return s/29.;
 }
+// tinta(): n vai de 0 a .988, então k <= .09 dá 0 em toda a tela e k >= .9 dá 1. Fora disso a camada
+// escondida nem é calculada (mesmo pixel, menos conta)
+float mancha(vec2 u, float k, float sem){ if (k <= .09) return 0.; if (k >= .9) return 1.; return tinta(u, k, sem); }
 void main(){
   vec2 u = v, vp = vec2(v.x, v.y - topo);
-  float m1 = tinta(u, k1, 3.1), m2 = tinta(u, k2, 9.7);
+  float m1 = mancha(u, k1, 3.1), m2 = mancha(u, k2, 9.7);
   float g = noise(u*90.)-.5;
-  vec3 a = ceuSky(vp), b = fachada(u + vec2(g,-g)*.006*(1.-m1)*step(.001,k1)), c = lavado(u + vec2(-g,g)*.006*(1.-m2));
+  if (m2 >= 1.) { gl_FragColor = vec4(lavado(u), 1.); return; }
+  vec3 a = vec3(0.), b = vec3(0.), c = vec3(0.);
+  if (m1 < 1.) a = ceuSky(vp);
+  if (m1 > 0.) b = fachada(u + vec2(g,-g)*.006*(1.-m1)*step(.001,k1));
+  if (m2 > 0.) c = lavado(u + vec2(-g,g)*.006*(1.-m2));
   vec3 col = mix(a, b, m1);
   float e1 = m1*(1.-m1)*4.*clamp(length(b-a)*2.5,0.,1.);
   col *= 1. - e1*.16;
@@ -127,7 +134,7 @@ uniform sampler2D A, B; uniform vec2 res, arA, arB; uniform float t, k, aparece;
 ${TINTA}
 vec2 cobre(vec2 u, float ar){ float scr = res.x/res.y; return scr > ar ? vec2(u.x, (u.y-.5)*ar/scr+.5) : vec2((u.x-.5)*scr/ar+.5, u.y); }
 void main(){
-  vec2 u = v; float m1 = tinta(u, k, 5.3); float g = noise(u*90.)-.5;
+  vec2 u = v; float m1 = k <= .09 ? 0. : (k >= .9 ? 1. : tinta(u, k, 5.3)); float g = noise(u*90.)-.5;
   vec3 a = texture2D(A, cobre(u, .5625) + vec2(0., -.04)).rgb, b = texture2D(B, cobre(u + vec2(g,-g)*.006*(1.-m1), .5625) + vec2(0., .06)).rgb;
   vec3 col = mix(a, b, m1) * (1. - m1*(1.-m1)*4.*clamp(length(b-a)*2.5,0.,1.)*.16);
   gl_FragColor = vec4(mix(vec3(.965,.953,.925), col, aparece), 1.);
@@ -167,6 +174,8 @@ function quadroPilha() {
 const flutuam = [...sec.querySelectorAll('[data-vel]')];
 const videos = [...sec.querySelectorAll('.sp-processo video')], processo = $('.sp-processo');
 
+const rH = {}, rT = {}, rP = {};
+let ipadT = -1;
 function quadro(ms) {
   if (!visivel(sec)) { cvH.style.visibility = 'hidden'; return; }
   const t = PF.tempo(ms), mm = [mouse.x / innerWidth, 1 - mouse.y / innerHeight];
@@ -177,10 +186,15 @@ function quadro(ms) {
     // canvas fixo na tela; só o recorte acompanha a seção (na borda os dois lados mostram o mesmo céu)
     const topo = 0;
     cvH.style.visibility = 'visible';
-    cvH.style.clipPath = `inset(${Math.max(0, r.top).toFixed(0)}px 0 ${Math.max(0, H - r.bottom).toFixed(0)}px 0)`;
+    const clip = `inset(${Math.max(0, r.top).toFixed(0)}px 0 ${Math.max(0, H - r.bottom).toFixed(0)}px 0)`;
+    if (clip !== cvH.style.clipPath) cvH.style.clipPath = clip;
     const k1 = eio(clamp(p / .2)), pan = clamp((p - .1) / .76), k2 = eio(clamp((p - .84) / .14));
     const tt = clamp((p - .3) / .1), veu = eio(clamp((p - .26) / .12));
-    fxH.desenha({ res: [cvH.width, cvH.height], css: [innerWidth, innerHeight], m: mm, t, tom: PF.skyTom || 0, k1, k2, pan, topo, par: parP, veu });
+    const tom = PF.skyTom || 0;
+    // no papel (k2 no fim) não há nada vivo: desenha uma vez e para
+    const so = k2 >= .9 ? 'papel' : '';
+    if (PF.vez(rH, `${k1.toFixed(4)} ${k2.toFixed(4)} ${pan.toFixed(4)} ${veu.toFixed(4)} ${tom.toFixed(4)} ${mm[0].toFixed(3)} ${mm[1].toFixed(3)} ${cvH.width}x${cvH.height}${so}`, so ? -1e9 : ms))
+      fxH.desenha({ res: [cvH.width, cvH.height], css: [innerWidth, innerHeight], m: mm, t, tom, k1, k2, pan, topo, par: parP, veu });
     titulo.style.opacity = Math.min(tt, clamp((r.bottom - H) / (H * .28)));   // some antes do jornal subir titulo.style.transform = `translateY(${((1 - tt) * 3).toFixed(2)}vh)`;
     // negativo > positivo: quando a tinta clareia a tela, o nome escurece junto
     titulo.classList.toggle('claro', k2 > .45);
@@ -210,15 +224,20 @@ function quadro(ms) {
   // a torre anoitece e pisca em dourado; perto do mouse, brilha mais
   if (visivel(torre) && imT.torre) {
     const p = progresso(torre);
-    fxT.desenha({ res: [cvT.width, cvT.height], ar: imT.torre.naturalWidth / imT.torre.naturalHeight, t, m: mm, aparece: eio(clamp(1 - torre.getBoundingClientRect().top / innerHeight)), noite: eio(clamp(p / .3)) * (1 - eio(clamp((p - .84) / .16))), brilho: clamp((p - .25) / .3) * (1 - clamp((p - .84) / .1)) });
+    const pT = progresso(torre), apT = eio(clamp(1 - torre.getBoundingClientRect().top / innerHeight));
+    if (PF.vez(rT, `${pT.toFixed(4)} ${apT.toFixed(4)} ${mm[0].toFixed(3)} ${mm[1].toFixed(3)} ${cvT.width}x${cvT.height}`, ms))
+      fxT.desenha({ res: [cvT.width, cvT.height], ar: imT.torre.naturalWidth / imT.torre.naturalHeight, t, m: mm, aparece: eio(clamp(1 - torre.getBoundingClientRect().top / innerHeight)), noite: eio(clamp(p / .3)) * (1 - eio(clamp((p - .84) / .16))), brilho: clamp((p - .25) / .3) * (1 - clamp((p - .84) / .1)) });
   }
   // o vídeo da fachada sendo desenhada no iPad vira a foto da parede de verdade
   if (visivel(parede) && imT.real) {
     const p = progresso(parede);
     if (ipad.preload !== 'auto') { ipad.preload = 'auto'; ipad.load(); }
     if (ipad.paused && !PF.reduzir) ipad.play().catch(() => {});
-    if (ipad.readyState >= 2) fxP.textura('A', 0, ipad);
-    fxP.desenha({ res: [cvP.width, cvP.height], t, k: eio(clamp((p - .3) / .4)), aparece: eio(clamp(1 - parede.getBoundingClientRect().top / innerHeight)) });
+    if (ipad.readyState >= 2 && ipad.currentTime !== ipadT) { ipadT = ipad.currentTime; fxP.textura('A', 0, ipad); }
+    const kP = eio(clamp((p - .3) / .4)), apP = eio(clamp(1 - parede.getBoundingClientRect().top / innerHeight));
+    // o shader da parede não usa o tempo: só redesenha quando a rolagem ou o vídeo mudam
+    if (PF.vez(rP, `${kP.toFixed(4)} ${apP.toFixed(4)} ${cvP.width}x${cvP.height} ${ipadT}`, -1e9))
+      fxP.desenha({ res: [cvP.width, cvP.height], t, k: kP, aparece: apP });
     rotP.style.opacity = clamp((p - .6) / .12);
   } else if (!ipad.paused) ipad.pause();
   // começa a baixar o vídeo do iPad quando a torre aparece

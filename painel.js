@@ -241,9 +241,15 @@
     var h = hoje();
     // site feito pelo agente: só entra no "pra hoje" pra aprovar; o envio depois é dele, pelo WhatsApp Web
     var vivos = S.prospec.filter(function (p) { return (p.status === "fila" || p.status === "enviando") && !!p.previa && (!p.agente_etapa || p.agente_etapa === "pronto"); });
+    // site pronto pra aprovar entra hoje, qualquer que seja a data guardada
+    var hojeOk = function (p) { return p.agente_etapa === "pronto" || (p.proximo && p.proximo <= h); };
+    var fim = function (p) { return p.status === "parou" || p.status === "encerrado"; };
+    var comVoce = S.prospec.filter(function (p) { return !fim(p) && (NO_CAMPO[p.agente_etapa] || (p.agente_etapa === "conversando" && /PRECISA DE VOCÊ/.test(p.agente_nota || ""))); });
     return {
-      doDia: vivos.filter(function (p) { return p.proximo && p.proximo <= h; }),
-      depois: vivos.filter(function (p) { return !p.proximo || p.proximo > h; }),
+      comVoce: comVoce,
+      comAgente: S.prospec.filter(function (p) { return !fim(p) && comVoce.indexOf(p) < 0 && p.agente_etapa !== "pronto" && (ORDEM_AG.indexOf(p.agente_etapa) >= 0 || p.agente_etapa === "erro" || (!!p.ex_slug && !p.agente_etapa)); }),
+      doDia: vivos.filter(hojeOk),
+      depois: vivos.filter(function (p) { return !hojeOk(p); }),
       escolhidos: S.prospec.filter(function (p) { return p.status === "selecionado"; }),
       reserva: S.prospec.filter(function (p) { return p.status === "fila" && !p.previa && !(Number(p.passo) > 0) && p.veredito === "candidato"; }),
       noAr: S.prospec.filter(function (p) { return !!p.ex_slug && p.status !== "parou" && p.status !== "encerrado"; })
@@ -300,7 +306,7 @@
       if (p.agente_etapa === "pronto") return out.push({
         k: "site:" + p.id, tipo: "site", rot: "Site", ordem: 2, data: p.proximo,
         titulo: "Aprovar o site de " + p.nome, sub: [DOR[p.dor] || "", p.cidade].filter(Boolean).join(", "), quando: "",
-        acoes: '<button class="bt" data-ver="' + esc(p.id) + '">' + IC.olho + "Ver o site</button>",
+        acoes: '<button class="bt" data-ver="' + esc(p.id) + '">' + IC.olho + 'Ver o site</button><button class="bt acento" data-aprovar="' + esc(p.id) + '">Aprovar</button>',
         dir: { rot: "Aprovar", fn: function () { acaoProspec(p, "aprovar", "Aprovado. O agente manda em horário comercial"); } },
         esq: { rot: "Descartar", fn: function () { acaoProspec(p, "parar", "Descartado"); } },
         abre: function () { folhaSite(p); }
@@ -682,7 +688,7 @@
   }
 
   /* metas do plano de venda: 30 contatos por semana, 4 sites fechados por mês */
-  var META_CONTATOS = 30, META_SITES = 4;
+  var META_CONTATOS = 9, META_SITES = 4;
   function metasSites() {
     var h = hoje(), seg = somaDias(h, -((dataDe(h).getDay() + 6) % 7)), env = 0, mes = h.slice(0, 7);
     S.prospec.forEach(function (p) { try { JSON.parse(p.historico || "[]").forEach(function (x) { if (x.acao === "enviei" && diaLocal(x.ts) >= seg) env++; }); } catch (e) {} });
@@ -690,7 +696,7 @@
     clientes().forEach(function (c) { if (c.lead_id) comCli[c.lead_id] = 1; if (String(c.fechado_em || "").slice(0, 7) === mes) fechados++; });
     fechados += S.leads.filter(function (l) { return !comCli[l.id] && l.status === "fechado" && /site|p[aá]gina|painel|portf/i.test(l.interesse || "") && String(l.followup || "").slice(0, 7) === mes; }).length;
     var meta = function (n, alvo, txt) { return '<div class="cartao meta"><div class="meta-num"><b>' + n + "</b><span>de " + alvo + " " + txt + '</span></div><div class="barra-meta"><i style="width:' + Math.min(100, n / alvo * 100).toFixed(1) + '%"></i></div></div>'; };
-    return '<div class="metas">' + meta(env, mp.contatos, "contatos na semana") + meta(fechados, mp.sites, "sites fechados no mês") + "</div>";
+    return '<div class="metas">' + meta(env, mp.contatos, "enviados na semana") + meta(fechados, mp.sites, "sites fechados no mês") + "</div>";
   }
   var lojaFonte = "todas";
   var FONTE_COR = { pix: "var(--feito)", mp: "var(--c-lead)", manual: "var(--c-loja)", carne: "var(--c-carne)" };
@@ -960,6 +966,7 @@
     raiz.querySelectorAll("[data-ig]").forEach(function (b) {
       b.onclick = function (ev) { ev.stopPropagation(); var p = porId(S.prospec, b.dataset.ig); if (!p) return; copiar(mensagem(p)).then(function () { aviso("Mensagem copiada"); }).catch(function () {}); abrir(igUrl(p)); };
     });
+    raiz.querySelectorAll("[data-aprovar]").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); var p = porId(S.prospec, b.dataset.aprovar); if (p) acaoProspec(p, "aprovar", "Aprovado. O agente manda em horário comercial"); }; });
     raiz.querySelectorAll("[data-ver]").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); var p = porId(S.prospec, b.dataset.ver); if (p) verSite(p); }; });
     raiz.querySelectorAll("[data-site]").forEach(function (b) { b.onclick = function () { var p = porId(S.prospec, b.dataset.site); if (p) folhaSite(p); }; });
     raiz.querySelectorAll("[data-devolver]").forEach(function (b) { b.onclick = function () { var p = porId(S.prospec, b.dataset.devolver); if (p) acaoProspec(p, "devolver", "Voltou pra reserva"); }; });
@@ -1153,22 +1160,25 @@
       '<p class="sub" style="margin:0;color:var(--suave);font-size:14px;">' + esc([p.consulta || p.ramo, [p.bairro, p.cidade].filter(Boolean).join(", "), DOR[p.dor] || ""].filter(Boolean).join(", ")) + "</p>" +
       (p.ex_slug ? '<div class="nums" style="grid-template-columns:1fr 1fr;"><div class="num"><b>' + (Number(p.ex_vistas) || 0) + '</b><span>vezes que abriu</span></div><div class="num"><b>' + (p.ex_expira ? dm(String(p.ex_expira).slice(0, 10)) : "-") + "</b><span>sai do ar</span></div></div>" : "") +
       (p.agente_etapa ? '<div class="rot">Agente: ' + esc(ETAPA_AG[p.agente_etapa] || p.agente_etapa) + "</div>" + (p.agente_nota ? '<p class="sub" style="margin:0;font-size:14px;">' + esc(p.agente_nota) + "</p>" : "") : "") +
-      (p.agente_etapa === "pronto" ? '<div class="msg-grande">' + esc(mensagem(p)) + '</div><div class="grade-bts"><button class="bt acento" data-ac="aprovar">Aprovar e enviar</button><button class="bt" data-ac="parar">Descartar</button></div>' : "") +
+      (p.agente_etapa === "pronto" ? '<div class="grade-bts"><button class="bt" data-ver="' + esc(p.id) + '">' + IC.olho + 'Ver o site</button><button class="bt acento" data-ac="aprovar">Aprovar e enviar</button></div>' +
+        '<details class="dobra msgs"><summary class="bt cheio">As 2 mensagens que vão</summary><div class="msg-grande">' + esc(mensagem(p)) + "</div></details>" +
+        '<button class="bt-link" data-ac="parar" style="justify-self:start">Descartar este site</button>' : "") +
       (vivo && !p.agente_etapa ? '<div class="rot">' + PASSO[passo] + (p.proximo ? ", " + quandoRel(p.proximo) : "") + '</div><div class="msg-grande">' + esc(mensagem(p)) + "</div>" +
         (wa ? '<a class="bt preto cheio" href="' + esc(wa) + '" target="_blank" rel="noopener">' + IC.wa + "Abrir no WhatsApp com a mensagem</a>" : '<button class="bt preto cheio" id="fIg">' + IC.ig + "Copiar e abrir Instagram</button>") : "") +
-      '<div class="grade-bts"><button class="bt" id="fVer">' + IC.olho + "Ver o site</button>" + (/^https:\/\//.test(p.maps || "") ? '<button class="bt" id="fMaps">Maps</button>' : '<button class="bt" id="fInsta">Instagram</button>') + "</div>" +
+      '<div class="grade-bts">' + (p.agente_etapa === "pronto" ? "" : '<button class="bt" id="fVer">' + IC.olho + "Ver o site</button>") + (/^https:\/\//.test(p.maps || "") ? '<button class="bt" id="fMaps">Maps</button>' : '<button class="bt" id="fInsta">Instagram</button>') + "</div>" +
       (vivo && !p.agente_etapa ? '<div class="grade-bts"><button class="bt acento" data-ac="enviei">Enviei</button><button class="bt lead-bt" data-ac="respondeu">Respondeu</button><button class="bt" data-ac="pular">Amanhã</button><button class="bt" data-ac="parar">Parar</button></div>' : "") +
       (p.status === "selecionado" ? '<button class="bt cheio" data-ac="devolver">Devolver pra reserva</button>' : "") +
-      (p.status === "fila" && !p.previa ? '<button class="bt preto cheio" data-ac="escolher">Escolher pra virar site</button>' : ""),
+      (p.status === "fila" && !p.previa ? '<button class="bt preto cheio" data-ac="escolher">Furar a fila: entra na próxima rodada</button>' : ""),
       function (c) {
         var ig = c.querySelector("#fIg"); if (ig) ig.onclick = function () { copiar(mensagem(p)).then(function () { aviso("Mensagem copiada"); }).catch(function () {}); abrir(igUrl(p)); };
-        c.querySelector("#fVer").onclick = function () { verSite(p); };
+        var fv = c.querySelector("#fVer"); if (fv) fv.onclick = function () { verSite(p); };
+        c.querySelectorAll("[data-ver]").forEach(function (b) { b.onclick = function () { verSite(p); }; });
         var mp = c.querySelector("#fMaps"); if (mp) mp.onclick = function () { abrir(p.maps); };
         var ins = c.querySelector("#fInsta"); if (ins) ins.onclick = function () { abrir(igUrl(p)); };
         c.querySelectorAll("[data-ac]").forEach(function (b) {
           b.onclick = function () {
             var a = b.dataset.ac; fecharFolha();
-            acaoProspec(p, a, { aprovar: "Aprovado. O agente manda em horário comercial", enviei: Number(p.passo) >= 1 ? "Encerrado" : "Retorno em 4 dias", respondeu: "Virou lead", pular: "Fica pra amanhã", parar: "Parado", devolver: "Voltou pra reserva", escolher: "Escolhido pra virar site" }[a]);
+            acaoProspec(p, a, { aprovar: "Aprovado. O agente manda em horário comercial", enviei: Number(p.passo) >= 1 ? "Encerrado" : "Retorno em 4 dias", respondeu: "Virou lead", pular: "Fica pra amanhã", parar: "Parado", devolver: "Voltou pra reserva", escolher: "Entra na próxima rodada" }[a]);
           };
         });
       });
@@ -2365,7 +2375,7 @@
     ["Lançar", "Lembrete", function () { folhaLancar("nota"); }, IC.nota], ["Lançar", "Orçamento", function () { folhaLancar("orcamento"); }, IC.calc],
     ["Lançar", "Post", function () { folhaLancar("post"); }, IC.post],
     ["Ir", "Hoje", function () { irPara("hoje"); }, IC.dir],
-    ["Sites", "Abordar", vaiAba("sites", "abordar"), IC.site], ["Sites", "Prospectar", vaiAba("sites", "prospectar"), IC.site],
+    ["Sites", "Agora", vaiAba("sites", "abordar"), IC.site], ["Sites", "Fila", vaiAba("sites", "prospectar"), IC.site],
     ["Sites", "Conversas e leads", vaiAba("sites", "conversas"), IC.lead], ["Sites", "Clientes de site", vaiAba("sites", "clientes"), IC.site], ["Sites", "Projetos e notas de cliente", vaiAba("sites", "projetos"), IC.site],
     ["Sites", "Novo cliente", function () { folhaCliente(null); }, IC.mais],
     ["Sites", "Buscar negócios", function () { folhaBuscarNegocios(); }, IC.site], ["Sites", "Escolher na reserva", function () { folhaReserva(); }, IC.site],
@@ -2535,7 +2545,7 @@
 
   /* ---------- áreas com abas: Sites, Finanças, Oficina, Divulgação ---------- */
   var ABAS = {
-    sites: [["abordar", "Abordar"], ["prospectar", "Prospectar"], ["conversas", "Conversas"], ["clientes", "Clientes"], ["projetos", "Projetos"]],
+    sites: [["abordar", "Agora"], ["prospectar", "Fila"], ["conversas", "Conversas"], ["clientes", "Clientes"], ["projetos", "Projetos"]],
     financas: [["caixa", "Caixa"], ["receber", "A receber"], ["mei", "MEI"], ["metas", "Metas"]],
     oficina: [["pecas", "Peças"], ["pedidos", "Pedidos"], ["orcamentos", "Orçamentos"], ["producao", "Produção"]],
     divulgacao: [["conteudo", "Conteúdo"], ["newsletter", "Newsletter"], ["links", "Links"], ["numeros", "Números"]]
@@ -2569,7 +2579,7 @@
     raiz.querySelectorAll("[data-clirecebi]").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); var c = porId(clientes(), b.dataset.clirecebi); if (c) folhaRecebiCliente(c, b.dataset.qual || "site"); }; });
     raiz.querySelectorAll("[data-leadst]").forEach(function (b) { b.onclick = function () { leadFiltro = b.dataset.leadst; render(true); }; });
     raiz.querySelectorAll("[data-esc]").forEach(function (b) { b.onclick = function () { var p = porId(S.prospec, b.dataset.esc); if (p) acaoProspec(p, "escolher", "Escolhido pra virar site"); }; });
-    raiz.querySelectorAll("[data-insta]").forEach(function (b) { b.onclick = function () { var p = porId(S.prospec, b.dataset.insta); if (p) abrir(igUrl(p)); }; });
+    raiz.querySelectorAll("[data-insta]").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); var p = porId(S.prospec, b.dataset.insta); if (p) abrir(igUrl(p)); }; });
     raiz.querySelectorAll("[data-orcapaga]").forEach(function (b) {
       confirmaDuplo(b, "Apagar?", function () {
         var id = b.dataset.orcapaga; S.orcamentos = (S.orcamentos || []).filter(function (x) { return String(x.id) !== id; });
@@ -2595,50 +2605,71 @@
 
   /* ---------- Sites ---------- */
   var leadFiltro = "ativos";
+  function proximaRodada() {
+    var d = new Date(), h = d.getHours();
+    for (var i = 0; i < 8; i++) {
+      var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i), w = x.getDay();
+      if ((w === 1 || w === 3 || w === 5) && (i > 0 || h < 9)) return i === 0 ? "hoje" : SEM3[w];
+    }
+    return "";
+  }
+  var NO_CAMPO = { msg1_no_campo: "mensagem 1 de 2", msg2_no_campo: "mensagem 2 de 2, com a imagem", retorno_no_campo: "retorno do dia 4" };
+  var ORDEM_AG = ["construindo", "aprovado", "msg1_no_campo", "msg2_no_campo", "enviado", "retorno_no_campo", "retorno_enviado", "conversando"];
+  var ETAPA_CURTA = { construindo: "montando o site", aprovado: "aprovado, sai em horário comercial", enviado: "enviado", retorno_enviado: "retorno enviado", conversando: "conversando", erro: "deu erro" };
   function telaSites() {
     var g = prospecGrupos(), s = semanaAbordagem(), a = abaDe("sites");
     var leadsAtivos = S.leads.filter(function (l) { return l.status !== "fechado" && l.status !== "perdido"; });
     var emObra = clientes().filter(function (c) { return c.etapa !== "noar"; }).length;
     var topo = cabArea("sites", S.uso ? "Google " + (Number(S.uso.n) || 0) + " de " + (Number(S.teto) || 0) + " no mês" : "") +
-      abasHTML("sites", { abordar: g.doDia.length, conversas: leadsAtivos.length, clientes: emObra, projetos: pjAbertas() });
+      abasHTML("sites", { abordar: g.doDia.length + g.comVoce.length, conversas: leadsAtivos.length, clientes: emObra, projetos: pjAbertas() });
     carregaProj();
     if (a === "projetos") return topo + sitesProjetos();
     if (a === "prospectar") return topo + sitesProspectar(g);
     if (a === "conversas") return topo + sitesConversas();
     if (a === "clientes") return topo + sitesClientes();
     var itens = itensHoje().filter(function (i) { return i.tipo === "site"; });
+    var linhasVoce = g.comVoce.map(function (p) {
+      var precisa = /PRECISA DE VOCÊ/.test(p.agente_nota || "");
+      var tit = precisa ? "Responder " + p.nome : "Apertar Enter: " + p.nome;
+      var sub = precisa ? String(p.agente_nota).split("PRECISA DE VOCÊ:")[1] || "" : "No WhatsApp Web, " + (NO_CAMPO[p.agente_etapa] || "");
+      return '<div class="linha toca" data-site="' + esc(p.id) + '"><div class="o"><b>' + esc(tit) + "</b><small>" + esc(sub.trim()) + "</small></div>" + IC.seta + "</div>";
+    }).join("");
+    var nVoce = itens.length + g.comVoce.length;
     var esq = metasSites() +
-      '<div class="nums">' + numBt(g.doDia.length, "pra hoje", 'data-rola="filaSites"') + numBt(s.resp, "respostas na semana", 'data-aba="sites:conversas"') + numBt(g.noAr.length, "no ar", 'data-rola="noAr"') + "</div>" +
-      (itens.length ? '<div class="secao" id="filaSites">Pra hoje</div><div class="fila">' + itens.map(cartaHTML).join("") + "</div>" :
-        '<div class="cartao vazio-acao" id="filaSites"><b>Nenhum envio pra hoje</b><button class="bt acento" data-aba="sites:prospectar">Escolher novos</button></div>');
-    var dir = (g.noAr.length ? '<div class="secao" id="noAr">No ar <small>' + g.noAr.length + '</small></div><div class="cartao lista">' + g.noAr.slice().sort(function (x, y) { return (Number(y.ex_vistas) || 0) - (Number(x.ex_vistas) || 0); }).map(function (p) {
-        var n = Number(p.ex_vistas) || 0;
-        return '<div class="linha toca" data-site="' + esc(p.id) + '"><div class="o"><b>' + esc(p.nome) + "</b><small>" + (n ? "abriu " + n + "x" + (p.ex_ultima ? ", última " + quandoRel(diaLocal(p.ex_ultima)) : "") : "não abriu ainda") + (p.ex_expira ? ", sai do ar em " + dm(String(p.ex_expira).slice(0, 10)) : "") + "</small></div>" + IC.seta + "</div>";
-      }).join("") + "</div>" : "") +
-      (g.depois.length ? '<div class="secao">Aguardando <small>' + g.depois.length + '</small></div><div class="cartao lista">' + g.depois.slice().sort(function (x, y) { return (x.proximo || "9") < (y.proximo || "9") ? -1 : 1; }).map(function (p) {
-        return '<div class="linha toca" data-site="' + esc(p.id) + '"><div class="o"><b>' + esc(p.nome) + "</b><small>" + PASSO[Math.min(Number(p.passo) || 0, 1)] + (p.proximo ? " em " + dm(p.proximo) : "") + "</small></div>" + IC.seta + "</div>";
-      }).join("") + "</div>" : "");
-    if (!dir) dir = '<div class="secao">No ar</div><p class="vazio">Nenhum site no ar.</p>';
+      '<div class="secao" id="filaSites">Com você <small>' + nVoce + "</small></div>" +
+      (nVoce ? (itens.length ? '<div class="fila">' + itens.map(cartaHTML).join("") + "</div>" : "") + (linhasVoce ? '<div class="cartao lista">' + linhasVoce + "</div>" : "") :
+        '<div class="cartao vazio-acao"><b>Nada com você</b><span class="sub" style="font-weight:700;color:var(--suave)">Próxima rodada ' + proximaRodada() + ", 9h</span></div>");
+    var ag = g.comAgente.slice().sort(function (x, y) { return ORDEM_AG.indexOf(x.agente_etapa) - ORDEM_AG.indexOf(y.agente_etapa); });
+    var dir = '<div class="secao">Com o agente <small>' + ag.length + "</small></div>" +
+      (ag.length ? '<div class="cartao lista">' + ag.map(function (p) {
+        var n = Number(p.ex_vistas) || 0, e = p.agente_etapa || (p.ex_slug ? "enviado" : "");
+        var info = [ETAPA_CURTA[e] || ETAPA_AG[e] || e, p.ex_slug && e !== "construindo" && e !== "aprovado" ? (n ? "abriu " + n + "x" : "não abriu") : "", e === "enviado" && p.proximo ? "retorno " + quandoRel(p.proximo) : ""].filter(Boolean).join(", ");
+        return '<div class="linha toca" data-site="' + esc(p.id) + '"><div class="o"><b>' + esc(p.nome) + "</b><small>" + esc(info) + "</small></div>" + IC.seta + "</div>";
+      }).join("") + "</div>" : '<p class="vazio">Nada em andamento.</p>');
     return topo + colunas(esq, dir);
   }
   function sitesProspectar(g) {
     var res = g.reserva.slice().sort(function (a, b) { return (Number(b.score) || 0) - (Number(a.score) || 0) || (Number(b.seguidores) || 0) - (Number(a.seguidores) || 0); });
-    var cont = { candidato: 0, tem_site: 0, fraco: 0, parado: 0, sem_instagram: 0, ig_fechado: 0, falta: 0 };
-    S.prospec.forEach(function (p) { if (p.status !== "fila") return; if (!p.veredito) cont.falta++; else cont[p.veredito] = (cont[p.veredito] || 0) + 1; });
-    var esq = '<div class="nums">' + numBt(res.length, "candidatos", "data-reserva") + numBt(g.escolhidos.length, "escolhidos", 'data-rola="escolhidos"') + '<div class="num"><b>' + cont.falta + "</b><span>a verificar</span></div>" + "</div>" +
-      '<div class="grade-bts"><button class="bt" data-reserva>Ver todos os candidatos</button><button class="bt acento" data-buscar>Buscar negócios</button></div>' +
-      '<div class="secao">Verificação</div><div class="cartao lista">' + [["candidato", "Precisam de site"], ["tem_site", "Já têm site ou cardápio online"], ["fraco", "Agenda por app"], ["parado", "Instagram parado há mais de 30 dias"], ["sem_instagram", "Sem Instagram no Google"], ["ig_fechado", "Instagram pessoal ou fechado"]].map(function (x) {
-        return '<div class="linha"><div class="o"><b>' + x[1] + '</b></div><span class="n">' + (cont[x[0]] || 0) + "</span></div>";
-      }).join("") + "</div>" +
-      '<div class="secao" id="escolhidos">Escolhidos <small>' + g.escolhidos.length + "</small></div>" +
-      (g.escolhidos.length ? '<div class="cartao lista">' + g.escolhidos.map(function (p) {
-        return '<div class="linha"><div class="o"><b>' + esc(p.nome) + "</b><small>" + esc([DOR[p.dor] || "", p.agente_etapa || "", p.cidade].filter(Boolean).join(", ")) + '</small></div><button class="bt" data-devolver="' + esc(p.id) + '">Devolver</button></div>';
-      }).join("") + "</div>" : '<p class="vazio">Nenhum escolhido. O agente escolhe 3 na segunda, na quarta e na sexta.</p>');
-    var dir = '<div class="secao">Melhores candidatos</div>' + (res.length ? '<div class="cartao lista">' + res.slice(0, 12).map(function (p) {
-      var meta = [DOR[p.dor] || "", p.consulta || p.ramo, p.cidade, p.seguidores ? Number(p.seguidores).toLocaleString("pt-BR") + " seguidores" : ""].filter(Boolean).join(", ");
-      return '<div class="linha"><div class="o"><b>' + esc(p.nome) + "</b><small>" + esc(meta) + '</small></div><button class="bt" data-insta="' + esc(p.id) + '" aria-label="Instagram">' + IC.ig + '</button><button class="bt preto" data-esc="' + esc(p.id) + '">Escolher</button></div>';
-    }).join("") + "</div>" + (res.length > 12 ? '<button class="bt-link" data-reserva style="justify-self:start;color:var(--tinta-sobre-tela);">Mais ' + (res.length - 12) + " candidatos</button>" : "") :
-      '<div class="cartao vazio-acao"><b>Nenhum candidato verificado ainda</b><button class="bt acento" data-buscar>Buscar negócios</button></div>');
+    var cont = { candidato: 0, tem_site: 0, fraco: 0, parado: 0, sem_instagram: 0, ig_fechado: 0, falta: 0 }, fora = 0;
+    S.prospec.forEach(function (p) { if (p.status !== "fila") return; if (!p.veredito) cont.falta++; else { cont[p.veredito] = (cont[p.veredito] || 0) + 1; if (p.veredito !== "candidato") fora++; } });
+    var esq = '<div class="nums">' + numBt(res.length, "na fila", 'data-rola="filaAg"') + '<div class="num"><b>' + esc(proximaRodada()) + " 9h</b><span>próxima rodada</span></div>" + '<div class="num"><b>3</b><span>por rodada</span></div></div>' +
+      (g.escolhidos.length ? '<div class="secao">Furaram a fila <small>' + g.escolhidos.length + '</small></div><div class="cartao lista">' + g.escolhidos.map(function (p) {
+        return '<div class="linha"><div class="o"><b>' + esc(p.nome) + "</b><small>" + esc([DOR[p.dor] || "", p.cidade].filter(Boolean).join(", ")) + '</small></div><button class="bt" data-devolver="' + esc(p.id) + '">Devolver</button></div>';
+      }).join("") + "</div>" : "") +
+      '<div class="secao" id="filaAg">Fila do agente <small>melhores primeiro</small></div>' + (res.length ? '<div class="cartao lista">' + res.slice(0, 12).map(function (p) {
+        var meta = [DOR[p.dor] || "", p.consulta || p.ramo, p.cidade].filter(Boolean).join(", ");
+        return '<div class="linha toca" data-site="' + esc(p.id) + '"><div class="o"><b>' + esc(p.nome) + "</b><small>" + esc(meta) + '</small></div><button class="bt" data-insta="' + esc(p.id) + '" aria-label="Instagram de ' + esc(p.nome) + '">' + IC.ig + "</button></div>";
+      }).join("") + "</div>" + (res.length > 12 ? '<button class="bt-link" data-reserva style="justify-self:start;color:var(--tinta-sobre-tela);">Ver a fila inteira (' + res.length + ")</button>" : "") :
+      '<div class="cartao vazio-acao"><b>Fila vazia</b><button class="bt acento" data-buscar>Buscar negócios</button></div>');
+    var dir = '<div class="secao">Busca</div>' +
+      '<div class="cartao lista">' +
+      '<details class="dobra"><summary class="linha"><div class="o"><b>Tirados da fila</b><small>na verificação automática</small></div><span class="n">' + fora + "</span></summary>" +
+      [["tem_site", "Já têm site ou cardápio online"], ["sem_instagram", "Sem Instagram no Google"], ["parado", "Instagram parado há 30 dias"], ["ig_fechado", "Instagram pessoal ou fechado"], ["fraco", "Agenda por app"]].map(function (x) {
+        return '<div class="linha"><div class="o"><b style="font-weight:700">' + x[1] + '</b></div><span class="n">' + (cont[x[0]] || 0) + "</span></div>";
+      }).join("") + "</details>" +
+      (cont.falta ? '<div class="linha"><div class="o"><b>Verificando agora</b><small>4 a cada 10 minutos</small></div><span class="n">' + cont.falta + "</span></div>" : "") +
+      "</div>" +
+      '<button class="bt cheio" data-buscar>' + IC.mais + "Buscar mais negócios</button>";
     return colunas(esq, dir);
   }
   var STL = { novo: ["Novo", "t-site"], conversando: ["Conversando", "t-lead"], fechado: ["Fechado", "t-feito"], perdido: ["Perdido", "t-loja"] };
@@ -2999,7 +3030,7 @@
       }).join("") + "</div>" : '<p class="vazio">Nenhum projeto com saldo.</p>');
     return colunas(esq, dir);
   }
-  function metasParam() { var p = S.params || {}; return { contatos: num(p.meta_contatos) || META_CONTATOS, sites: num(p.meta_sites) || META_SITES }; }
+  function metasParam() { var p = S.params || {}; return { contatos: (num(p.meta_contatos) !== 30 && num(p.meta_contatos)) || META_CONTATOS, sites: num(p.meta_sites) || META_SITES }; }
   function finMetas() {
     var h = hoje(), dias = [], vals7 = [];
     for (var i = 6; i >= 0; i--) { var d = somaDias(h, -i); dias.push(SEM3[dataDe(d).getDay()].slice(0, 3)); vals7.push(S.lancamentos.filter(function (l) { return l.data === d; }).reduce(function (a, l) { return a + num(l.valor); }, 0)); }

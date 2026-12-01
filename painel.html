@@ -270,6 +270,12 @@ main { padding: calc(var(--seguro-topo) + var(--topo-h) + 8px) 12px calc(var(--s
 .marcar { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 700; }
 .marcar input { width: 22px; height: 22px; accent-color: var(--tinta); }
 .msg-grande { background: var(--cartao-2); border-radius: 14px; padding: 13px 14px; font-size: 15px; line-height: 1.5; white-space: pre-wrap; }
+.dobra > summary { list-style: none; cursor: pointer; }
+.dobra > summary::-webkit-details-marker { display: none; }
+.dobra > summary.linha::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--suave); border-bottom: 2px solid var(--suave); transform: rotate(45deg); margin: 0 4px 4px 2px; flex: none; transition: transform .2s cubic-bezier(.23,1,.32,1); }
+.dobra[open] > summary.linha::after { transform: rotate(225deg); margin-bottom: -4px; }
+.dobra.msgs { display: grid; gap: 10px; }
+.linha .n { font-weight: 900; font-variant-numeric: tabular-nums; }
 .grade-bts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .perigo { color: #B23A2E; }
 

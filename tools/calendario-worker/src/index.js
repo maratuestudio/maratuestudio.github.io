@@ -8,15 +8,30 @@ import { Cal } from '../../../calendario/calendario.js';
 
 const SITE = 'https://maratu.com.br'; // onde ficam as fontes (troque com a variável FONTES pra testar)
 let pronto = null, fontes = null;
-const V = 1; // suba quando mudar o desenho: troca a chave do cache no mesmo dia
+const V = 2; // suba quando mudar o desenho: troca a chave do cache no mesmo dia
 // só os tamanhos do seletor da página e fusos IANA válidos
 const TAMANHOS = new Set(['1179x2556', '1206x2622', '1290x2796', '1320x2868', '1170x2532', '1080x2400', '1440x3120']);
 function limpar(sp) {
-  const t = `${sp.get('w')}x${sp.get('h')}`, [w, h] = (TAMANHOS.has(t) ? t : '1179x2556').split('x').map(Number);
+  // tamanhos da lista passam direto; o Atalho manda o tamanho real da tela, que vale se for plausível
+  const t = `${sp.get('w')}x${sp.get('h')}`, nw = Math.round(+sp.get('w')), nh = Math.round(+sp.get('h'));
+  const [w, h] = TAMANHOS.has(t) ? t.split('x').map(Number)
+    : (nw >= 600 && nw <= 2000 && nh >= 1000 && nh <= 4000 && nh > nw) ? [nw, nh] : [1179, 2556];
   let tz = sp.get('tz') || '';
   try { if (tz.length > 40 || !/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(tz)) throw 0; new Intl.DateTimeFormat('en', { timeZone: tz }); }
   catch { tz = 'America/Sao_Paulo'; }
-  return { w, h, tz };
+  // ?data=AAAA-MM-DD desenha outro dia (prévia e teste); fora disso, hoje no fuso da pessoa
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(sp.get('data') || '');
+  const anoAtual = new Date().getUTCFullYear(); // só o ano corrente e os vizinhos: evita gerar imagens à toa
+  return { w, h, tz, data: d && Math.abs(+d[1] - anoAtual) <= 1 ? [+d[1], +d[2] - 1, +d[3]] : null };
+}
+
+// foto do dia (só nas datas de Sergipe), em data URI pro resvg
+async function fotoDataURI(site, src) {
+  const r = await fetch(`${site}/calendario/${src}`, { cf: { cacheTtl: 86400 * 7 } });
+  if (!r.ok) throw new Error(`foto ${src}: ${r.status}`);
+  const b = new Uint8Array(await r.arrayBuffer());
+  let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return `data:image/jpeg;base64,${btoa(bin)}`;
 }
 
 async function preparar(site) {
@@ -50,20 +65,25 @@ export default {
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Método não aceito', { status: 405, headers: { Allow: 'GET, HEAD', ...cors } });
 
     const cfg = limpar(url.searchParams);
-    const hoje = Cal.hojeEm(cfg.tz);
+    const hoje = cfg.data ? Cal.dn(...cfg.data) : Cal.hojeEm(cfg.tz);
     const validade = ateMeiaNoite(cfg.tz);
 
     // a chave do cache leva a data: no dia seguinte é outra imagem
-    const chave = new Request(`${url.origin}${url.pathname}?${Cal.paramsDeCfg(cfg)}&d=${Cal.isoDn(hoje)}&v=${V}`);
+    const chave = new Request(`${url.origin}${url.pathname}?${Cal.paramsDeCfg(cfg)}&d=${Cal.isoDn(hoje)}&v=${V}`); // ?data cai na mesma chave do dia pedido
     const cache = caches.default;
     const guardado = await cache.match(chave);
     if (guardado) return guardado;
 
-    const desenho = Cal.paraSVG(Cal.compor(cfg, hoje));
+    const site = env.FONTES || SITE, d = Cal.compor(cfg, hoje), src = Cal.fotoDoDia(hoje), fotos = {};
+    if (src && png) {
+      try { fotos[src] = await fotoDataURI(site, src); }
+      catch (e) { return new Response(`Não deu pra carregar a foto do dia (${e.message}). Tente de novo em instantes.`, { status: 503, headers: cors }); }
+    }
+    const desenho = Cal.paraSVG(d, 'TRY Clother', src && !png ? { [src]: `${site}/calendario/${src}` } : fotos);
     let resp;
     if (svg) resp = new Response(desenho, { headers: { 'content-type': 'image/svg+xml; charset=utf-8' } });
     else {
-      try { await preparar(env.FONTES || SITE); }
+      try { await preparar(site); }
       catch (e) { return new Response(`Não deu pra carregar as fontes (${e.message}). Tente de novo em instantes.`, { status: 503, headers: cors }); }
       let img;
       try { img = new Resvg(desenho, { font: { fontBuffers: fontes, defaultFontFamily: 'TRY Clother', loadSystemFonts: false } }).render().asPng(); }

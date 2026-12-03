@@ -223,13 +223,23 @@ function semana() {
   }).join('');
 }
 
+// fotos das datas de Sergipe: carrega uma vez e redesenha quando chegar
+const fotos = {};
+function carregarFoto(src) {
+  if (!src || fotos[src]) return;
+  const im = new Image(); im.decoding = 'async'; im.src = src; fotos[src] = im;
+  im.onload = () => desenhar();
+  im.onerror = () => { delete fotos[src]; }; // sem a foto, o dia sai com fundo preto e texto; tenta de novo no próximo minuto
+}
+
 function desenhar() {
   hoje = Cal.hojeEm(tz);
   const [w, h] = $('#aparelho').value.split('x').map(Number);
   const cfg = { w, h, tz };
   if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
   const d = Cal.compor(cfg, hoje);
-  Cal.pintarCanvas(ctx, d);
+  carregarFoto(Cal.fotoDoDia(hoje));
+  Cal.pintarCanvas(ctx, d, 'Clother', fotos);
   const cel = $('#cel');
   cel.style.setProperty('--ar', `${w}/${h}`);
   cel.style.setProperty('--tc', d.tema.txt);

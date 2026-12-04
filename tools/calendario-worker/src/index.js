@@ -8,7 +8,7 @@ import { Cal } from '../../../calendario/calendario.js';
 
 const SITE = 'https://maratu.com.br'; // onde ficam as fontes (troque com a variável FONTES pra testar)
 let pronto = null, fontes = null;
-const V = 2; // suba quando mudar o desenho: troca a chave do cache no mesmo dia
+const V = 4; // suba quando mudar o desenho: troca a chave do cache no mesmo dia
 // só os tamanhos do seletor da página e fusos IANA válidos
 const TAMANHOS = new Set(['1179x2556', '1206x2622', '1290x2796', '1320x2868', '1170x2532', '1080x2400', '1440x3120']);
 function limpar(sp) {
@@ -32,6 +32,13 @@ async function fotoDataURI(site, src) {
   const b = new Uint8Array(await r.arrayBuffer());
   let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
   return `data:image/jpeg;base64,${btoa(bin)}`;
+}
+
+// tamanho pronto mais parecido: primeiro a proporção da tela, depois a largura
+function tamanhoPronto(w, h) {
+  let melhor = null, nota = Infinity;
+  for (const t of TAMANHOS) { const [tw, th] = t.split('x').map(Number), n = Math.abs(tw/th - w/h) * 10 + Math.abs(tw - w) / 1000; if (n < nota) { nota = n; melhor = t; } }
+  return melhor;
 }
 
 async function preparar(site) {
@@ -61,10 +68,21 @@ export default {
     const cors = { 'Access-Control-Allow-Origin': '*' };
     if (url.pathname === '/' ) return new Response('Calendário MARATU: use /hoje.png?w=1179&h=2556&tz=America/Sao_Paulo', { headers: { 'content-type': 'text/plain; charset=utf-8', ...cors } });
     const png = url.pathname === '/hoje.png', svg = url.pathname === '/hoje.svg';
+    // envio das imagens prontas (só com o segredo)
+    if (url.pathname === '/envio' && req.method === 'PUT') {
+      if (!env.UPLOAD_TOKEN || req.headers.get('authorization') !== `Bearer ${env.UPLOAD_TOKEN}`) return new Response('Não autorizado', { status: 401 });
+      const k = url.searchParams.get('k') || '', tam = +req.headers.get('content-length') || 0;
+      if (!/^\d{3,4}x\d{3,4}\/\d{4}-\d{2}-\d{2}\.png$/.test(k) || !TAMANHOS.has(k.split('/')[0])) return new Response('Chave inválida', { status: 400 });
+      if (!tam || tam > 8e6) return new Response('Tamanho inválido', { status: 413 });
+      try { await env.IMGS.put(k, req.body, { httpMetadata: { contentType: 'image/png' } }); }
+      catch (e) { return new Response(`Falhou ao gravar (${e.message})`, { status: 502 }); }
+      return new Response('ok');
+    }
     if (!png && !svg) return new Response('Não encontrado', { status: 404, headers: cors });
     if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Método não aceito', { status: 405, headers: { Allow: 'GET, HEAD', ...cors } });
 
     const cfg = limpar(url.searchParams);
+    { const [tw, th] = tamanhoPronto(cfg.w, cfg.h).split('x').map(Number); cfg.w = tw; cfg.h = th; } // só os 7 tamanhos prontos: cache e R2 sempre batem
     const hoje = cfg.data ? Cal.dn(...cfg.data) : Cal.hojeEm(cfg.tz);
     const validade = ateMeiaNoite(cfg.tz);
 
@@ -74,6 +92,17 @@ export default {
     const guardado = await cache.match(chave);
     if (guardado) return guardado;
 
+    // 1º caminho: a imagem já desenhada no R2 (leve, cabe em qualquer plano)
+    if (png && env.IMGS) {
+      const k = `${cfg.w}x${cfg.h}/${Cal.isoDn(hoje)}.png`;
+      const obj = await env.IMGS.get(k).catch(() => null);
+      if (obj) {
+        const r = new Response(obj.body, { headers: { 'content-type': 'image/png', 'Cache-Control': `public, max-age=${validade}`, 'Content-Disposition': `inline; filename="maratu-calendario-${Cal.isoDn(hoje)}.png"`, ...cors } });
+        ctx.waitUntil(cache.put(chave, r.clone()));
+        return r;
+      }
+    }
+    // 2º caminho (reserva): desenhar na hora
     const site = env.FONTES || SITE, d = Cal.compor(cfg, hoje), src = Cal.fotoDoDia(hoje), fotos = {};
     if (src && png) {
       try { fotos[src] = await fotoDataURI(site, src); }

@@ -7,3 +7,8 @@ compatibility_date = "2026-11-01"
 type = "CompiledWasm"
 globs = ["**/*.wasm"]
 fallthrough = true
+
+# imagens já desenhadas (tools/calendario-worker/gera-imagens.mjs): chave <w>x<h>/<AAAA-MM-DD>.png
+[[r2_buckets]]
+binding = "IMGS"
+bucket_name = "maratu-calendario"

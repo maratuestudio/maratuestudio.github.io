@@ -4,262 +4,348 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Calendário MARATU</title>
-<meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="O ano em 365 pontos, um por dia, com a cor mudando todo dia. Papel de parede pra tela de bloqueio.">
-<meta name="theme-color" content="#F0ECE4">
+<meta name="description" content="365 pontos na tela de bloqueio, um por dia. Em 21 datas, a foto de uma festa, de uma pessoa ou de um lugar de Sergipe entra no fundo. Troca sozinho toda madrugada.">
+<meta name="theme-color" content="#0D0D0B">
 <link rel="canonical" href="https://maratu.com.br/calendario/">
 <link rel="icon" type="image/png" href="/favicon-v6.png">
+<link rel="preload" href="/TRYClother-Black.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-@font-face { font-family: 'Jack'; src: url('/TRYJackAlpha-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Clother'; src: url('/TRYClother-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Clother'; src: url('/TRYClother-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Clother'; src: url('/TRYClother-Black.woff2') format('woff2'); font-weight: 900; font-display: swap; }
 
-/* Layout: faixa de título + bancada em duas colunas (controles | celular). */
 :root{
-  --laranja:#C8501A; --azul:#0E3272; --azul-claro:#2E6FC4;
-  --areia:#F0ECE4; --areia-sombra:#E5DFD3; --preto:#0D0D0B; --dourado:#D4960A; --papel:#fff8ef;
-  --jack:'Jack','Clother',Georgia,serif;
-  --clother:'Clother',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --preto:#0D0D0B; --carvao:#161614; --linha:#2B2B27; --areia:#F0ECE4; --areia-2:rgba(240,236,228,.62);
+  --laranja:#C8501A; --dourado:#D4960A;
   --ease-out:cubic-bezier(0.23,1,0.32,1);
   --margem:clamp(16px,4vw,56px);
-  color-scheme:light;
+  color-scheme:dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{background:var(--areia);color:var(--preto)}
-body{margin:0;font-family:var(--clother);font-size:16px;line-height:1.5;
-  padding-left:max(var(--margem),env(safe-area-inset-left,0px));
-  padding-right:max(var(--margem),env(safe-area-inset-right,0px));
-  padding-block:0 64px;-webkit-font-smoothing:antialiased}
+html{background:var(--preto)}
+body{margin:0;background:var(--preto);color:var(--areia);font-family:'Clother',system-ui,-apple-system,sans-serif;
+  font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
+a{color:inherit}
+.miolo{padding-inline:max(var(--margem),env(safe-area-inset-left,0px)) max(var(--margem),env(safe-area-inset-right,0px))}
 
-.topo{display:flex;align-items:center;justify-content:space-between;gap:16px;
-  padding-block:20px;border-bottom:1.5px solid var(--preto)}
-.topo svg{height:18px;width:auto;display:block}
-.topo span{font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+/* topo */
+.topo{position:absolute;inset:0 0 auto;z-index:3;display:flex;align-items:center;justify-content:space-between;
+  padding-top:max(20px,env(safe-area-inset-top,0px));padding-bottom:20px}
+.topo a{display:flex;align-items:center;min-height:44px;line-height:0}
+.topo svg{height:16px;width:auto}
+.topo span{font-size:.85rem;color:var(--areia-2)}
 
-.abre{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;
-  align-items:end;padding-block:clamp(32px,6vh,64px) clamp(24px,4vh,40px)}
-.abre h1{font-family:var(--jack);font-weight:400;font-size:clamp(2.6rem,7vw,5.6rem);
-  line-height:.95;letter-spacing:-.01em;margin:0;text-wrap:balance}
-.abre h1 em{font-style:normal;color:var(--laranja)}
-.abre p{margin:0;max-width:44ch;font-size:1.05rem;line-height:1.55;text-wrap:pretty}
-.abre .rot{display:block;font-size:.68rem;font-weight:700;letter-spacing:.14em;
-  text-transform:uppercase;margin-bottom:12px;color:var(--azul)}
+/* abertura: o ano passando */
+.capa{position:relative;min-height:max(640px,100svh);display:flex;flex-direction:column;justify-content:flex-end;padding-block:120px clamp(48px,9vh,96px);overflow:hidden;isolation:isolate}
+.capa-fundo{position:absolute;inset:0 0 0 auto;width:min(68%,980px);height:100%;object-fit:cover;object-position:50% 30%;z-index:-1;opacity:.75;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 45%),linear-gradient(180deg,#000 55%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0%,#000 45%),linear-gradient(180deg,#000 55%,transparent 100%);mask-composite:intersect}
+.capa-corpo{display:flex;flex-direction:column;gap:clamp(28px,5vh,48px)}
+.capa h1{margin:0;font-weight:900;font-size:clamp(3rem,8.6vw,8.4rem);line-height:.92;letter-spacing:-.045em;max-width:12ch;text-wrap:balance}
+.capa h1 .t2{display:block;color:var(--areia-2)}
+.ano-faixa{--p:9px;min-height:calc(5 * var(--p) + 4 * 10px);display:grid;grid-template-columns:repeat(var(--cols,73),var(--p));justify-content:space-between;row-gap:10px;width:100%;max-width:1100px} /* 365 = 73 x 5; 366 = 61 x 6 */
+.ano-faixa i{width:var(--p);height:var(--p);border-radius:50%;background:rgba(240,236,228,.16)}
+.ano-faixa i.f{background:var(--areia)}
+.ano-faixa i.h{background:var(--laranja);box-shadow:0 0 0 2px var(--preto),0 0 0 3.5px var(--laranja)}
+.capa-pe{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:24px 48px;max-width:1100px}
+@media (max-width:1100px){ .ano-faixa{--p:7px;row-gap:8px} }
+@media (max-width:760px){ .ano-faixa{--p:8px;min-height:calc(15 * var(--p) + 14 * 7px);grid-template-columns:repeat(25,var(--p));row-gap:7px} .capa-fundo{width:100%;opacity:.5} } /* no celular: 26 por linha, pontos maiores */
+.topo{position:absolute;inset:0 0 auto}
 
-.bancada{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,420px);
-  gap:clamp(24px,4vw,56px);align-items:start}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;
+  border:1.5px solid var(--areia);background:var(--areia);color:var(--preto);font-weight:900;font-size:.98rem;
+  text-decoration:none;cursor:pointer;box-shadow:3px 3px 0 0 var(--laranja);
+  transition:transform .14s var(--ease-out),box-shadow .14s var(--ease-out)}
+.btn.sec{background:transparent;color:var(--areia);box-shadow:none}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 0 var(--laranja)}
+.btn.sec:active{transform:scale(.97)}
+.btn:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2.5px solid var(--dourado);outline-offset:3px}
 
-.painel{background:var(--papel);border:1.5px solid var(--preto);border-radius:8px;
-  box-shadow:3px 3px 0 0 var(--preto);display:flex;flex-direction:column;min-width:0}
-.bloco{padding:20px clamp(16px,2.4vw,28px);display:flex;flex-direction:column;gap:12px;min-width:0}
-.bloco + .bloco{border-top:1.5px dashed color-mix(in oklch,var(--preto),transparent 70%)}
-.bloco h2{margin:0;font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
-.dica{font-size:.82rem;opacity:.7;margin:0;max-width:60ch}
+/* uso: celular + o que é + instalação */
+.uso{display:grid;grid-template-columns:minmax(0,640px) minmax(260px,320px);justify-content:space-between;gap:clamp(48px,9vw,140px);
+  align-items:start;padding-block:clamp(72px,12vh,128px)}
+.uso-texto{display:flex;flex-direction:column;gap:22px;padding-top:8px;order:-1} /* texto à esquerda, celular à direita */
+.uso h2{margin:0;font-weight:900;font-size:clamp(2rem,3.6vw,3.2rem);line-height:1.02;letter-spacing:-.035em;text-wrap:balance}
+.uso-texto > p{margin:0;font-size:1.08rem;line-height:1.55;color:var(--areia-2);max-width:48ch;text-wrap:pretty}
+.instalar{margin-top:18px;scroll-margin-top:24px;display:flex;flex-direction:column;gap:18px}
+.abas{display:inline-flex;align-self:flex-start;gap:8px;padding:4px;border:1.5px solid var(--linha);border-radius:999px}
+.abas button{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:none;font-weight:900;cursor:pointer;color:var(--areia-2);
+  transition:background-color .16s var(--ease-out),color .16s var(--ease-out)}
+.abas button:active{transform:scale(.97)}
+.abas [aria-selected="true"]{background:var(--areia);color:var(--preto)}
+.painel{display:flex;flex-direction:column;gap:16px}
+@media (max-width:900px){ .uso{grid-template-columns:1fr} .uso-texto{order:0} }
 
-/* paleta do dia */
-.hoje-cor{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.hoje-cor b{display:block;font-weight:900;font-size:1.5rem;letter-spacing:-.02em;line-height:1.1}
-.hoje-cor small{font-size:.8rem;opacity:.7}
-.semana{display:flex;gap:6px;flex-wrap:wrap}
-.semana span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.6rem;font-weight:700;
-  letter-spacing:.06em;text-transform:uppercase}
-.semana i{width:30px;height:30px;border-radius:5px;border:1.5px solid var(--preto);display:grid;place-items:center}
-.semana i::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--p);box-shadow:6px 0 0 -1px var(--h)}
-.semana span:first-child i{outline:2px solid var(--laranja);outline-offset:1px}
-
-.campo{display:flex;flex-direction:column;gap:6px;min-width:0}
-.campo label{font-size:.78rem;font-weight:700}
-.campo select,.campo input{border:1.5px solid var(--preto);border-radius:6px;background:var(--areia);
-  padding:10px 12px;min-height:44px;width:100%;min-width:0}
-.linha-link{display:flex;gap:8px}
-.linha-link input{flex:1;font-size:.8rem;font-family:ui-monospace,Menlo,monospace}
-
-.acoes{display:flex;flex-wrap:wrap;gap:10px}
-.btn{border:1.5px solid var(--preto);border-radius:6px;padding:12px 18px;min-height:48px;cursor:pointer;
-  font-weight:900;font-size:.95rem;background:var(--dourado);box-shadow:3px 3px 0 0 var(--preto);
-  transition:transform .12s var(--ease-out),box-shadow .12s var(--ease-out)}
-.btn.sec{background:var(--areia)}
-.btn.peq{padding:8px 14px;min-height:44px;flex:none}
-.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 0 var(--preto)}
-.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2.5px solid var(--azul-claro);outline-offset:2px}
-
-.passos{margin:0;padding:0;list-style:none;counter-reset:p;display:flex;flex-direction:column;gap:12px}
-.passos li{counter-increment:p;display:grid;grid-template-columns:32px minmax(0,1fr);gap:10px;font-size:.9rem;line-height:1.5}
-.passos li::before{content:counter(p);font-family:var(--jack);font-size:1.4rem;line-height:1;color:var(--laranja)}
-.passos b{font-weight:700}
-
-/* celular */
-.vitrine{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);display:flex;flex-direction:column;align-items:center;gap:14px}
-.cel{position:relative;width:min(100%,340px);aspect-ratio:var(--ar,1179/2556);container-type:inline-size;
-  border:10px solid var(--preto);border-radius:48px;overflow:hidden;background:var(--preto);
-  box-shadow:6px 6px 0 0 color-mix(in oklch,var(--preto),transparent 75%)}
-.cel canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vitrine{position:sticky;top:24px;display:flex;flex-direction:column;gap:16px}
+.cel{position:relative;width:100%;aspect-ratio:var(--ar,1179/2556);container-type:inline-size;
+  border:9px solid #000;border-radius:46px;overflow:hidden;background:var(--preto);box-shadow:0 0 0 1.5px var(--linha)}
+.cel canvas{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .9s var(--ease-out)}
+.cel canvas.atras{opacity:0}
+.trava .data,.trava .hora{transition:color .9s var(--ease-out)}
 .trava{position:absolute;inset:0;pointer-events:none;color:var(--tc,#F0ECE4);text-align:center}
 .ilha{position:absolute;top:2.2%;left:50%;width:31%;height:3.6%;translate:-50% 0;background:#000;border-radius:99px}
-.trava .data{position:absolute;top:10.5%;inset-inline:0;font-weight:700;font-size:clamp(.7rem,3.4cqi,1rem)}
-.trava .hora{position:absolute;top:12.6%;inset-inline:0;font-weight:900;font-size:clamp(3.2rem,24cqi,6rem);
+.trava .data{position:absolute;top:10.5%;inset-inline:0;font-weight:700;font-size:clamp(.66rem,3.4cqi,.95rem)}
+.trava .hora{position:absolute;top:12.6%;inset-inline:0;font-weight:900;font-size:clamp(3rem,24cqi,5.6rem);
   line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.trava .base{position:absolute;bottom:3.5%;inset-inline:12%;display:flex;justify-content:space-between}
-.trava .base i{width:13%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,currentColor 22%,transparent)}
 .trava .barra{position:absolute;bottom:1.2%;left:50%;width:36%;height:.55%;translate:-50% 0;border-radius:9px;background:currentColor;opacity:.85}
-.legenda{font-size:.78rem;opacity:.7;text-align:center;max-width:34ch;margin:0;font-variant-numeric:tabular-nums}
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo label{font-size:.82rem;color:var(--areia-2)}
+select,.linha-link input{border:1.5px solid var(--linha);border-radius:10px;background:var(--carvao);padding:10px 12px;min-height:46px;width:100%;min-width:0}
+.acoes{display:flex;flex-wrap:wrap;gap:10px}
+.vitrine .acoes .btn{padding:0 16px;font-size:.92rem}
 
-.folha{position:fixed;inset:0;z-index:20;background:color-mix(in oklch,var(--preto),transparent 15%);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-  padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));
-  color:var(--areia)}
-.folha img{max-height:78vh;max-width:100%;border-radius:18px;border:1.5px solid var(--areia)}
+
+
+/* instalar */
+.passos{margin:0;padding:0;list-style:none;counter-reset:p;display:flex;flex-direction:column}
+.passos li{counter-increment:p;display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding-block:12px;border-top:1px solid var(--linha);font-size:.98rem;line-height:1.45}
+.passos li::before{content:counter(p);font-weight:900;color:var(--laranja);font-variant-numeric:tabular-nums}
+.passos b{font-weight:700}
+.linha-link{display:flex;gap:8px}
+.linha-link input{flex:1;font-size:.8rem;font-family:ui-monospace,Menlo,monospace;color:var(--areia-2)}
+
+.rodape{padding-block:32px calc(32px + env(safe-area-inset-bottom,0px));border-top:1.5px solid var(--linha);font-size:.85rem;color:var(--areia-2)}
+.rodape summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.rodape p{margin:8px 0 0;max-width:80ch}
+
+.folha{position:fixed;inset:0;z-index:20;background:rgba(13,13,11,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.folha img{max-height:76dvh;max-width:100%;border-radius:18px}
 .folha p{margin:0;font-size:.9rem;text-align:center;max-width:36ch}
 
-@media (max-width:860px){
-  .abre{grid-template-columns:1fr}
-  .bancada{grid-template-columns:1fr}
-  .vitrine{position:static;order:-1}
+@media (max-width:900px){
+  .capa-corpo{grid-template-columns:1fr}
+  .vitrine{position:static;max-width:340px;width:100%;margin-inline:auto}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 
-<header class="topo">
-  <svg viewBox="0 0 440.04 54.07" role="img" aria-label="MARATU"><g fill="#C8501A"><path d="M38.05 19.28 32.47 0 0 0 0 23.92 31.53 29.14 0 29.14 0 53.57 32.47 53.57 32.47 29.94 38.13 47.91 43.71 29.94 43.71 53.57 76.11 53.57 76.11 0 43.71 0Z"/><path d="M78.37,0v23.85l32.55,4.93h-32.62v24.79h13.41c11.23,0,19.35-9.13,19.72-24.72l6.74,24.5v.22h32.4v-23.05l.07-.07L136.64,0h-58.28Z"/><path d="M223.28,15.08c0-11.23-7.39-15.08-26.02-15.08h-44.43l.14,53.57h32.33v-28.56c4.28.14,5.36,1.3,5.36,4.13v2.97h-5.36c3.62,16.89,17.69,21.46,29.28,21.46h8.05v-21.46h-28.99c21.82-1.230,29.65-5.36,29.65-17.03Z"/><path d="M225.54,0v23.85l32.55,4.93h-32.62v24.79h13.41c11.24,0,19.35-9.13,19.72-24.72l6.74,24.5v.22h32.4v-23.05l.07-.07-13.99-30.44h-58.28Z"/><path d="M299.99 26.38 318.25 26.38 318.25 53.57 350.58 53.57 350.58 26.38 368.92 26.38 368.92 0 299.99 0Z"/><path d="M407.71,0v21.53h-.87c-2.32,0-3.33-.87-3.33-4.2V0h-32.4v28.12c0,18.56,4.78,25.95,17.61,25.95,14.86,0,17.83-8.26,18.99-31.02v30.52h32.33V0h-32.33Z"/></g></svg>
-  <span>Calendário</span>
-</header>
-
-<section class="abre">
-  <h1>Cada ponto,<br><em>um dia.</em></h1>
-  <div>
-    <span class="rot">Papel de parede pra tela de bloqueio</span>
-    <p>O ano inteiro em pontos, um por dia. A cor muda todo dia, sempre com a paleta da MARATU, e o seu celular pode trocar o fundo sozinho toda madrugada.</p>
+<section class="capa" aria-labelledby="titulo">
+  <img class="capa-fundo" src="fotos/barco-de-fogo.jpg" alt="" width="900" height="1093" fetchpriority="high">
+  <header class="topo miolo">
+    <a href="/" aria-label="MARATU, página inicial"><svg viewBox="0 0 440.04 54.07" role="img" aria-label="MARATU"><g fill="#C8501A"><path d="M38.05 19.28 32.47 0 0 0 0 23.92 31.53 29.14 0 29.14 0 53.57 32.47 53.57 32.47 29.94 38.13 47.91 43.71 29.94 43.71 53.57 76.11 53.57 76.11 0 43.71 0Z"/><path d="M78.37,0v23.85l32.55,4.93h-32.62v24.79h13.41c11.23,0,19.35-9.13,19.72-24.72l6.74,24.5v.22h32.4v-23.05l.07-.07L136.64,0h-58.28Z"/><path d="M223.28,15.08c0-11.23-7.39-15.08-26.02-15.08h-44.43l.14,53.57h32.33v-28.56c4.28.14,5.36,1.3,5.36,4.13v2.97h-5.36c3.62,16.89,17.69,21.46,29.28,21.46h8.05v-21.46h-28.99c21.82-1.230,29.65-5.36,29.65-17.03Z"/><path d="M225.54,0v23.85l32.55,4.93h-32.62v24.79h13.41c11.24,0,19.35-9.13,19.72-24.72l6.74,24.5v.22h32.4v-23.05l.07-.07-13.99-30.44h-58.28Z"/><path d="M299.99 26.38 318.25 26.38 318.25 53.57 350.58 53.57 350.58 26.38 368.92 26.38 368.92 0 299.99 0Z"/><path d="M407.71,0v21.53h-.87c-2.32,0-3.33-.87-3.33-4.2V0h-32.4v28.12c0,18.56,4.78,25.95,17.61,25.95,14.86,0,17.83-8.26,18.99-31.02v30.52h32.33V0h-32.33Z"/></g></svg></a>
+    <span>Sergipe em um ano</span>
+  </header>
+  <div class="capa-corpo miolo">
+    <h1 id="titulo"><span id="t1">Faltam 27 dias para 2027.</span><span class="t2" id="t2"></span></h1>
+    <div class="ano-faixa" id="faixa" role="img" aria-label="Os dias do ano"></div>
+    <div class="capa-pe"><a class="btn" href="#instalar">Colocar no meu celular</a></div>
   </div>
 </section>
 
-<main class="bancada">
-  <div class="painel">
-    <div class="bloco">
-      <h2>Cor de hoje</h2>
-      <div class="hoje-cor">
-        <div><b id="cor-nome">—</b><small id="cor-sub"></small></div>
-        <div class="semana" id="semana" aria-label="Paletas de hoje e dos próximos 6 dias"></div>
-      </div>
+<main>
+<section class="uso miolo" aria-labelledby="t-sobre">
+  <aside class="vitrine" id="vitrine">
+    <div class="cel" id="cel">
+      <canvas id="tela" role="img" aria-label="Prévia do papel de parede, passando por alguns dias do ano"></canvas><canvas id="tela2" aria-hidden="true"></canvas>
+      <div class="trava" aria-hidden="true"><div class="ilha"></div><div class="data" id="tdata"></div><div class="hora" id="thora"></div><div class="barra"></div></div>
     </div>
-
-    <div class="bloco">
-      <div class="campo"><label for="aparelho">Seu celular</label>
-        <select id="aparelho">
-          <option value="1179x2556">iPhone 14 Pro · 15 · 16</option>
-          <option value="1206x2622">iPhone 16 Pro · 17</option>
-          <option value="1290x2796">iPhone 15 Plus · 15 Pro Max</option>
-          <option value="1320x2868">iPhone 16 Pro Max · 17 Pro Max</option>
-          <option value="1170x2532">iPhone 12 · 13 · 14</option>
-          <option value="1080x2400">Android (1080 × 2400)</option>
-          <option value="1440x3120">Android grande (1440 × 3120)</option>
-        </select>
-      </div>
-      <div class="acoes">
-        <button type="button" class="btn" id="baixar">Baixar o de hoje</button>
-        <button type="button" class="btn sec" id="ver">Ver em tamanho real</button>
-      </div>
+    <div class="campo"><label for="aparelho">Seu celular</label>
+      <select id="aparelho">
+        <option value="1179x2556">iPhone 14 Pro, 15 e 16</option>
+        <option value="1206x2622">iPhone 16 Pro e 17</option>
+        <option value="1290x2796">iPhone 15 Plus e 15 Pro Max</option>
+        <option value="1320x2868">iPhone 16 Pro Max e 17 Pro Max</option>
+        <option value="1170x2532">iPhone 12, 13 e 14</option>
+        <option value="1080x2400">Android (1080 × 2400)</option>
+        <option value="1440x3120">Android grande (1440 × 3120)</option>
+      </select>
     </div>
-
-    <div class="bloco">
-      <h2>Trocar sozinho todo dia (iPhone)</h2>
-      <p class="dica">Este link sempre entrega a imagem do dia.</p>
-      <div class="linha-link">
+    <div class="acoes">
+      <button type="button" class="btn" id="baixar">Baixar a de hoje</button>
+      <button type="button" class="btn sec" id="ver">Tamanho real</button>
+    </div>
+  </aside>
+  <div class="uso-texto">
+    <h2 id="t-sobre">Baixe no seu celular e acompanhe o ano direto da tela de bloqueio.</h2>
+    <p>O fundo troca sozinho, todo dia. E em 21 datas ele amanhece sergipano: Taieira em Laranjeiras, Barco de Fogo em Estância, Lambe-Sujo no domingo de outubro e os <span id="idade-ze">100</span> anos de Zé Peixe.</p>
+    <div class="instalar" id="instalar">
+      <div class="abas" role="tablist" aria-label="Seu sistema">
+        <button type="button" role="tab" id="aba-ios" aria-controls="painel-ios" aria-selected="true">iPhone</button>
+        <button type="button" role="tab" id="aba-and" aria-controls="painel-and" aria-selected="false" tabindex="-1">Android</button>
+      </div>
+      <div class="painel" role="tabpanel" id="painel-ios" aria-labelledby="aba-ios">
+        <div class="acoes"><a class="btn" href="Calendario%20MARATU.shortcut" download>Baixar o atalho</a></div>
+      <ol class="passos">
+        <li><span>Abra o arquivo no iPhone e toque em <b>Adicionar Atalho</b>.</span></li>
+        <li><span>Deixe uma <b>foto</b> como fundo da tela bloqueada. Pode ser a imagem baixada aqui.</span></li>
+        <li><span>Em <b>Atalhos › Automação › Nova</b>: <b>Hora do Dia</b>, 00:05, Diariamente, <b>Executar Imediatamente</b>.</span></li>
+        <li><span>Ação <b>Executar Atalho › Calendario MARATU</b>.</span></li>
+      </ol>
+      </div>
+      <div class="painel" role="tabpanel" id="painel-and" aria-labelledby="aba-and" hidden>
+        <div class="linha-link">
         <input id="link" readonly aria-label="Link do papel de parede do dia">
-        <button type="button" class="btn sec peq" id="copiar">Copiar</button>
+        <button type="button" class="btn sec" id="copiar">Copiar</button>
       </div>
       <ol class="passos">
-        <li><span>Deixe como fundo atual uma <b>foto</b> (pode ser a imagem que você baixou aqui).</span></li>
-        <li><span>No app <b>Atalhos</b>: Automação › Nova automação › <b>Hora do Dia</b>. Escolha 00:05, Diariamente, e marque <b>Executar Imediatamente</b>.</span></li>
-        <li><span>Adicione a ação <b>Obter Conteúdo do URL</b> e cole o link copiado.</span></li>
-        <li><span>Adicione a ação <b>Definir Papel de Parede</b>, escolha <b>Tela Bloqueada</b> e desligue “Mostrar Pré-visualização” e “Recortar ao Objeto”.</span></li>
+        <li><span>Instale o <b>MacroDroid</b> (grátis, Play Store) e crie uma macro.</span></li>
+        <li><span>Gatilho <b>Dia/Hora</b>: 00:05, todos os dias.</span></li>
+        <li><span>Ação <b>Requisição HTTP</b> com o link copiado, salvando a resposta em arquivo.</span></li>
+        <li><span>Ação <b>Definir Papel de Parede</b> com esse arquivo, na <b>tela de bloqueio</b>.</span></li>
       </ol>
-      <p class="dica">No Android, apps como MacroDroid fazem o mesmo: baixar o link e definir como papel de parede, uma vez por dia.</p>
-    </div>
-  </div>
-
-  <aside class="vitrine">
-    <div class="cel" id="cel">
-      <canvas id="tela" aria-label="Prévia do papel de parede de hoje"></canvas>
-      <div class="trava" aria-hidden="true">
-        <div class="ilha"></div>
-        <div class="data" id="tdata"></div>
-        <div class="hora" id="thora"></div>
-        <div class="base"><i></i><i></i></div>
-        <div class="barra"></div>
       </div>
     </div>
-    <p class="legenda" id="leg"></p>
-  </aside>
+  </div>
+</section>
+
+
 </main>
 
-<div class="folha" id="folha" hidden>
+<footer class="rodape miolo">
+  <details>
+    <summary>Fotos</summary>
+    <p>Wikimedia Commons: Emmerly Leite (Taieiras), Paul R. Burley (Aracaju), Bianca Manuela Lúcio Arcanjo (Sergipe), Eldercerqueira (Folclore), Maria Eugenia Tita (Parafusos), Flaviohmg (Sergipanidade), Negrosoousa (Vaqueiros), Túllio F (Conceição), Benjamin Abrahão (Angicos, domínio público), Museu Mariano Procópio (Horácio Hora, domínio público), João Ribeiro (domínio público). Demais fotos: acervos de imprensa e de prefeituras de Sergipe.</p>
+  </details>
+</footer>
+
+<div class="folha" id="folha" role="dialog" aria-modal="true" aria-label="Papel de parede de hoje em tamanho real" hidden>
   <img id="folha-img" alt="Papel de parede de hoje em tamanho real">
-  <p>Segure na imagem e escolha “Salvar na Fotos”. Toque fora pra fechar.</p>
+  <p>Segure na imagem e escolha “Salvar na Fotos”.</p>
+  <button type="button" class="btn sec" id="fechar">Fechar</button>
 </div>
 
 <script type="module">
 import { Cal } from './calendario.js';
 
-// imagem do dia desenhada na hora pelo Worker maratu-calendario (tools/calendario-worker)
 const GERADOR = 'https://maratu-calendario.raphaelnascimento.workers.dev/hoje.png';
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const MES = MESES.map(m => m.slice(0, 3));
 const $ = s => document.querySelector(s);
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo';
-const tela = $('#tela'), ctx = tela.getContext('2d');
-let hoje = Cal.hojeEm(tz);
+// duas telas que se alternam: a de trás recebe o próximo dia e aparece por cima
+const telas = [$('#tela'), $('#tela2')]; telas[1].classList.add('atras');
+let frente = 0, hoje = Cal.hojeEm(tz), dia = hoje;
+const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 try { const v = localStorage.getItem('maratu-cal-aparelho'); if (v && [...$('#aparelho').options].some(o => o.value === v)) $('#aparelho').value = v; } catch {}
 
-function semana() {
-  const T = Cal.temaDoDia(hoje), SEM = ['dom','seg','ter','qua','qui','sex','sáb'];
-  $('#cor-nome').textContent = T.nome;
-  $('#cor-sub').textContent = `Amanhã: ${Cal.temaDoDia(hoje + 1).nome} · ${Cal.GIRO.length} paletas em rodízio`;
-  $('#semana').innerHTML = Array.from({ length: 7 }, (_, i) => {
-    const [nome, bg, feito, hj] = Cal.paletaDoDia(hoje + i);
-    return `<span title="${nome}"><i style="background:${bg};--p:${feito};--h:${hj}"></i>${i ? SEM[Cal.deDn(hoje + i).sem] : 'hoje'}</span>`;
-  }).join('');
-}
 
-// fotos das datas de Sergipe: carrega uma vez e redesenha quando chegar
 const fotos = {};
 function carregarFoto(src) {
   if (!src || fotos[src]) return;
   const im = new Image(); im.decoding = 'async'; im.src = src; fotos[src] = im;
-  im.onload = () => desenhar();
-  im.onerror = () => { delete fotos[src]; }; // sem a foto, o dia sai com fundo preto e texto; tenta de novo no próximo minuto
+  im.onload = () => { if (Cal.fotoDoDia(dia) === src) desenhar(); };
+  im.onerror = () => { delete fotos[src]; };
 }
 
+// idade de Zé Peixe no próximo 5 de janeiro (nasceu em 1927): o texto não envelhece
+{ const x = Cal.deDn(hoje), a = Cal.dn(x.a, 0, 5) >= hoje ? x.a : x.a + 1; $('#idade-ze').textContent = a - 1927; }
+
+// título vivo: a mesma conta do papel de parede
+function capa() {
+  // mesma conta do papel de parede: hoje não entra no que falta
+  const x = Cal.deDn(hoje), prox = x.a + 1, ini = Cal.dn(x.a, 0, 1), total = Cal.dn(prox, 0, 1) - ini, feito = hoje - ini, falta = total - feito - 1;
+  const conta = falta === 1 ? 'Falta 1 dia' : `Faltam ${falta} dias`;
+  if (feito === 0) { $('#t1').textContent = `${x.a} começou.`; $('#t2').textContent = `${conta}.`; }
+  else if (falta === 0) { $('#t1').textContent = `Último dia de ${x.a}.`; $('#t2').textContent = ''; }
+  else { $('#t1').textContent = `${conta} para ${prox}.`; $('#t2').textContent = ''; }
+  document.title = `${$('#t1').textContent} Calendário MARATU`;
+  let h = ''; $('#faixa').style.setProperty('--cols', total === 366 ? 61 : 73);
+  for (let k = 0; k < total; k++) h += `<i${k < feito ? ' class="f"' : k === feito ? ' class="h"' : ''}></i>`;
+  $('#faixa').innerHTML = h;
+  $('#faixa').setAttribute('aria-label', `${feito + 1} de ${total} dias de ${x.a}, ${Math.round(feito / total * 100)}% do ano`);
+}
+
+
+
+// sequência da vitrine: cor, foto, cor, foto, cor, foto. As cores são dias comuns de fundo claro ou colorido
+// (o preto e o azul-escuro ficam de fora: o escuro já vem das fotos), começando por hoje quando dá.
+function sequencia() {
+  const prox = slug => { for (let n = hoje; n < hoje + 400; n++) if ((Cal.dataDoDia(n) || {}).foto === slug) return n; };
+  const cores = [], vistos = new Set();
+  for (let n = hoje; n < hoje + 60 && cores.length < 3; n++) {
+    if (Cal.dataDoDia(n)) continue;
+    const bg = Cal.temaDoDia(n).bg;
+    if (bg === '#0D0D0B' || bg === '#0E3272' || vistos.has(bg)) continue;
+    vistos.add(bg); cores.push(n);
+  }
+  const fotosSeq = [prox('taieiras'), prox('barco-de-fogo'), prox('lambe-sujos')];
+  return cores.flatMap((c, i) => [c, fotosSeq[i]]).filter(n => n != null);
+}
+let seq = sequencia(), passo = 0;
+dia = seq[0] ?? hoje;
+
+function cfgAtual() { const [w, h] = $('#aparelho').value.split('x').map(Number); return { w, h, tz }; }
+
+// a vitrine desenha em 540 px de largura (é o que aparece na tela); baixar usa a resolução cheia (escala 1)
+function pintar(cv, n, escala) {
+  const cheio = cfgAtual(), k = escala || Math.min(1, 540 / cheio.w), cfg = { ...cheio, w: Math.round(cheio.w * k), h: Math.round(cheio.h * k) };
+  if (cv.width !== cfg.w || cv.height !== cfg.h) { cv.width = cfg.w; cv.height = cfg.h; }
+  const d = Cal.compor(cfg, n);
+  carregarFoto(Cal.fotoDoDia(n));
+  Cal.pintarCanvas(cv.getContext('2d'), d, 'Clother', fotos);
+  return d;
+}
+
+function legenda(n, d) {
+  const cel = $('#cel'), x = Cal.deDn(n), sem = new Date(Date.UTC(x.a, x.m, x.d)).toLocaleDateString('pt-BR', { weekday: 'long', timeZone: 'UTC' });
+  cel.style.setProperty('--ar', `${d.W}/${d.H}`); cel.style.setProperty('--tc', d.tema.txt);
+  $('#thora').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  $('#tdata').textContent = `${sem}, ${x.d} de ${MESES[x.m]}`;
+}
+
+// redesenha o dia que está na frente (troca de aparelho, foto que chegou, fonte carregada)
 function desenhar() {
-  hoje = Cal.hojeEm(tz);
-  const [w, h] = $('#aparelho').value.split('x').map(Number);
-  const cfg = { w, h, tz };
-  if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
-  const d = Cal.compor(cfg, hoje);
-  carregarFoto(Cal.fotoDoDia(hoje));
-  Cal.pintarCanvas(ctx, d, 'Clother', fotos);
-  const cel = $('#cel');
-  cel.style.setProperty('--ar', `${w}/${h}`);
-  cel.style.setProperty('--tc', d.tema.txt);
-  const agora = new Date();
-  $('#thora').textContent = agora.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
-  $('#tdata').textContent = agora.toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long' });
-  $('#leg').textContent = `${w} × ${h} px · ${d.linha}`;
-  $('#link').value = `${GERADOR}?${Cal.paramsDeCfg(cfg)}`;
-  semana();
+  const d = pintar(telas[frente], dia);
+  legenda(dia, d);
+  $('#link').value = `${GERADOR}?${Cal.paramsDeCfg(cfgAtual())}`;
   try { localStorage.setItem('maratu-cal-aparelho', $('#aparelho').value); } catch {}
 }
 
+// passa para o próximo dia com a troca suave
+function avancar() {
+  passo = (passo + 1) % seq.length; const n = seq[passo], src = Cal.fotoDoDia(n);
+  if (src && !(fotos[src] && fotos[src].complete && fotos[src].naturalWidth)) { carregarFoto(src); return; } // foto ainda chegando: tenta na próxima volta
+  const tras = 1 - frente, d = pintar(telas[tras], n);
+  telas[tras].classList.remove('atras'); telas[frente].classList.add('atras');
+  frente = tras; dia = n; legenda(n, d);
+}
+
+let relogio = null, visivel = false;
+function ritmo() {
+  const rodar = !parado && visivel && !document.hidden;
+  if (rodar && !relogio) relogio = setInterval(avancar, 3200);
+  if (!rodar && relogio) { clearInterval(relogio); relogio = null; }
+}
+new IntersectionObserver(e => { visivel = e[0].isIntersecting; ritmo(); }).observe($('#cel'));
+document.addEventListener('visibilitychange', ritmo);
+seq.forEach(n => carregarFoto(Cal.fotoDoDia(n)));
+
+// downloads sempre com o dia de hoje, em resolução cheia e com a foto já carregada
+async function telaDeHoje() {
+  const src = Cal.fotoDoDia(hoje);
+  if (src) { carregarFoto(src); try { await fotos[src].decode(); } catch {} }
+  const cv = document.createElement('canvas'); pintar(cv, hoje, 1); return cv;
+}
+carregarFoto(Cal.fotoDoDia(hoje));
+
+
+// abas de instalação: abre a do aparelho de quem visita
+function aba(qual) {
+  for (const [b, pnl] of [['#aba-ios', '#painel-ios'], ['#aba-and', '#painel-and']]) {
+    const on = b === qual; $(b).setAttribute('aria-selected', on); $(b).tabIndex = on ? 0 : -1; $(pnl).hidden = !on;
+  }
+}
+$('#aba-ios').addEventListener('click', () => aba('#aba-ios'));
+$('#aba-and').addEventListener('click', () => aba('#aba-and'));
+document.querySelector('.abas').addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const q = $('#aba-ios').getAttribute('aria-selected') === 'true' ? '#aba-and' : '#aba-ios'; aba(q); $(q).focus(); } });
+if (/android/i.test(navigator.userAgent)) aba('#aba-and');
+if (/android/i.test(navigator.userAgent)) $('#aparelho').value = '1080x2400';
+
+capa();
 $('#aparelho').addEventListener('change', desenhar);
-$('#baixar').addEventListener('click', () => tela.toBlob(b => {
+$('#baixar').addEventListener('click', async () => (await telaDeHoje()).toBlob(b => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `maratu-calendario-${Cal.isoDn(hoje)}.png`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }, 'image/png'));
 const folha = $('#folha');
-$('#ver').addEventListener('click', () => { $('#folha-img').src = tela.toDataURL('image/png'); folha.hidden = false; });
+$('#ver').addEventListener('click', async () => { $('#folha-img').src = (await telaDeHoje()).toDataURL('image/png'); folha.hidden = false; $('#fechar').focus(); });
 folha.addEventListener('click', e => { if (e.target !== $('#folha-img')) folha.hidden = true; });
+$('#fechar').addEventListener('click', () => { folha.hidden = true; $('#ver').focus(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') folha.hidden = true; });
 $('#copiar').addEventListener('click', async () => {
   const b = $('#copiar');
@@ -269,8 +355,13 @@ $('#copiar').addEventListener('click', async () => {
 });
 
 desenhar();
-if (document.fonts) { document.fonts.load('900 20px Clother').then(desenhar, () => {}); document.fonts.ready.then(desenhar); }
-setInterval(desenhar, 60000);
+if (document.fonts) { Promise.all(['900 20px Clother', '700 20px Clother'].map(f => document.fonts.load(f))).then(desenhar, () => {}); document.fonts.ready.then(desenhar); }
+setInterval(() => {
+  if (document.hidden) return;
+  const h0 = hoje; hoje = Cal.hojeEm(tz);
+  if (hoje !== h0) { capa(); seq = sequencia(); passo = 0; dia = seq[0] ?? hoje; desenhar(); }
+  else $('#thora').textContent = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}, 60000);
 </script>
 </body>
 </html>

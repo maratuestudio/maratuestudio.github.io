@@ -50,7 +50,7 @@ a{color:inherit}
 .ano-faixa i.h{background:var(--laranja);box-shadow:0 0 0 2px var(--preto),0 0 0 3.5px var(--laranja)}
 .capa-pe{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:24px 48px;max-width:1100px}
 @media (max-width:1100px){ .ano-faixa{--p:7px;row-gap:8px} }
-@media (max-width:760px){ .ano-faixa{--p:8px;min-height:calc(15 * var(--p) + 14 * 7px);grid-template-columns:repeat(25,var(--p));row-gap:7px} .capa-fundo{width:100%;opacity:.5} } /* no celular: 26 por linha, pontos maiores */
+@media (max-width:760px){ .ano-faixa{--p:3.4px;min-height:calc(5 * var(--p) + 4 * 6px);row-gap:6px} .ano-faixa i.h{box-shadow:0 0 0 1px var(--preto),0 0 0 2.2px var(--laranja)} .capa-fundo{width:100%;opacity:.5} } /* no celular: 26 por linha, pontos maiores */
 .topo{position:absolute;inset:0 0 auto}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;
@@ -89,13 +89,8 @@ a{color:inherit}
 .trava .hora{position:absolute;top:12.6%;inset-inline:0;font-weight:900;font-size:clamp(3rem,24cqi,5.6rem);
   line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .trava .barra{position:absolute;bottom:1.2%;left:50%;width:36%;height:.55%;translate:-50% 0;border-radius:9px;background:currentColor;opacity:.85}
-.campo{display:flex;flex-direction:column;gap:6px}
-.campo label{font-size:.82rem;color:var(--areia-2)}
 select,.linha-link input{border:1.5px solid var(--linha);border-radius:10px;background:var(--carvao);padding:10px 12px;min-height:46px;width:100%;min-width:0}
 .acoes{display:flex;flex-wrap:wrap;gap:10px}
-.vitrine .acoes .btn{padding:0 16px;font-size:.92rem}
-
-
 
 /* instalar */
 .passos{margin:0;padding:0;list-style:none;counter-reset:p;display:flex;flex-direction:column}
@@ -108,11 +103,6 @@ select,.linha-link input{border:1.5px solid var(--linha);border-radius:10px;back
 .rodape{padding-block:32px calc(32px + env(safe-area-inset-bottom,0px));border-top:1.5px solid var(--linha);font-size:.85rem;color:var(--areia-2)}
 .rodape summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .rodape p{margin:8px 0 0;max-width:80ch}
-
-.folha{position:fixed;inset:0;z-index:20;background:rgba(13,13,11,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-  padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
-.folha img{max-height:76dvh;max-width:100%;border-radius:18px}
-.folha p{margin:0;font-size:.9rem;text-align:center;max-width:36ch}
 
 @media (max-width:900px){
   .capa-corpo{grid-template-columns:1fr}
@@ -143,21 +133,6 @@ select,.linha-link input{border:1.5px solid var(--linha);border-radius:10px;back
       <canvas id="tela" role="img" aria-label="Prévia do papel de parede, passando por alguns dias do ano"></canvas><canvas id="tela2" aria-hidden="true"></canvas>
       <div class="trava" aria-hidden="true"><div class="ilha"></div><div class="data" id="tdata"></div><div class="hora" id="thora"></div><div class="barra"></div></div>
     </div>
-    <div class="campo"><label for="aparelho">Seu celular</label>
-      <select id="aparelho">
-        <option value="1179x2556">iPhone 14 Pro, 15 e 16</option>
-        <option value="1206x2622">iPhone 16 Pro e 17</option>
-        <option value="1290x2796">iPhone 15 Plus e 15 Pro Max</option>
-        <option value="1320x2868">iPhone 16 Pro Max e 17 Pro Max</option>
-        <option value="1170x2532">iPhone 12, 13 e 14</option>
-        <option value="1080x2400">Android (1080 × 2400)</option>
-        <option value="1440x3120">Android grande (1440 × 3120)</option>
-      </select>
-    </div>
-    <div class="acoes">
-      <button type="button" class="btn" id="baixar">Baixar a de hoje</button>
-      <button type="button" class="btn sec" id="ver">Tamanho real</button>
-    </div>
   </aside>
   <div class="uso-texto">
     <h2 id="t-sobre">Baixe no seu celular e acompanhe o ano direto da tela de bloqueio.</h2>
@@ -171,7 +146,8 @@ select,.linha-link input{border:1.5px solid var(--linha);border-radius:10px;back
         <div class="acoes"><a class="btn" href="Calendario%20MARATU.shortcut" download>Baixar o atalho</a></div>
       <ol class="passos">
         <li><span>Abra o arquivo no iPhone e toque em <b>Adicionar Atalho</b>.</span></li>
-        <li><span>Deixe uma <b>foto</b> como fundo da tela bloqueada. Pode ser a imagem baixada aqui.</span></li>
+        <li><span>Deixe uma <b>foto</b> como fundo da tela bloqueada.</span></li>
+        <li><span>Toque no atalho uma vez e escolha <b>Permitir Sempre</b>.</span></li>
         <li><span>Em <b>Atalhos › Automação › Nova</b>: <b>Hora do Dia</b>, 00:05, Diariamente, <b>Executar Imediatamente</b>.</span></li>
         <li><span>Ação <b>Executar Atalho › Calendario MARATU</b>.</span></li>
       </ol>
@@ -192,7 +168,6 @@ select,.linha-link input{border:1.5px solid var(--linha);border-radius:10px;back
   </div>
 </section>
 
-
 </main>
 
 <footer class="rodape miolo">
@@ -201,12 +176,6 @@ select,.linha-link input{border:1.5px solid var(--linha);border-radius:10px;back
     <p>Wikimedia Commons: Emmerly Leite (Taieiras), Paul R. Burley (Aracaju), Bianca Manuela Lúcio Arcanjo (Sergipe), Eldercerqueira (Folclore), Maria Eugenia Tita (Parafusos), Flaviohmg (Sergipanidade), Negrosoousa (Vaqueiros), Túllio F (Conceição), Benjamin Abrahão (Angicos, domínio público), Museu Mariano Procópio (Horácio Hora, domínio público), João Ribeiro (domínio público). Demais fotos: acervos de imprensa e de prefeituras de Sergipe.</p>
   </details>
 </footer>
-
-<div class="folha" id="folha" role="dialog" aria-modal="true" aria-label="Papel de parede de hoje em tamanho real" hidden>
-  <img id="folha-img" alt="Papel de parede de hoje em tamanho real">
-  <p>Segure na imagem e escolha “Salvar na Fotos”.</p>
-  <button type="button" class="btn sec" id="fechar">Fechar</button>
-</div>
 
 <script type="module">
 import { Cal } from './calendario.js';
@@ -220,9 +189,6 @@ const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paul
 const telas = [$('#tela'), $('#tela2')]; telas[1].classList.add('atras');
 let frente = 0, hoje = Cal.hojeEm(tz), dia = hoje;
 const parado = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-try { const v = localStorage.getItem('maratu-cal-aparelho'); if (v && [...$('#aparelho').options].some(o => o.value === v)) $('#aparelho').value = v; } catch {}
-
 
 const fotos = {};
 function carregarFoto(src) {
@@ -250,8 +216,6 @@ function capa() {
   $('#faixa').setAttribute('aria-label', `${feito + 1} de ${total} dias de ${x.a}, ${Math.round(feito / total * 100)}% do ano`);
 }
 
-
-
 // sequência da vitrine: cor, foto, cor, foto, cor, foto. As cores são dias comuns de fundo claro ou colorido
 // (o preto e o azul-escuro ficam de fora: o escuro já vem das fotos), começando por hoje quando dá.
 function sequencia() {
@@ -269,9 +233,14 @@ function sequencia() {
 let seq = sequencia(), passo = 0;
 dia = seq[0] ?? hoje;
 
-function cfgAtual() { const [w, h] = $('#aparelho').value.split('x').map(Number); return { w, h, tz }; }
+// tamanho da tela de quem visita (o servidor encaixa no tamanho pronto mais próximo); no computador, um iPhone
+const TELA = (() => {
+  const d = window.devicePixelRatio || 1, a = Math.round(Math.min(screen.width, screen.height) * d), b = Math.round(Math.max(screen.width, screen.height) * d);
+  return /iphone|android/i.test(navigator.userAgent) && a >= 640 ? { w: a, h: b } : { w: 1179, h: 2556 };
+})();
+function cfgAtual() { return { ...TELA, tz }; }
 
-// a vitrine desenha em 540 px de largura (é o que aparece na tela); baixar usa a resolução cheia (escala 1)
+// a vitrine desenha em 540 px de largura, que é o que aparece na tela
 function pintar(cv, n, escala) {
   const cheio = cfgAtual(), k = escala || Math.min(1, 540 / cheio.w), cfg = { ...cheio, w: Math.round(cheio.w * k), h: Math.round(cheio.h * k) };
   if (cv.width !== cfg.w || cv.height !== cfg.h) { cv.width = cfg.w; cv.height = cfg.h; }
@@ -288,12 +257,11 @@ function legenda(n, d) {
   $('#tdata').textContent = `${sem}, ${x.d} de ${MESES[x.m]}`;
 }
 
-// redesenha o dia que está na frente (troca de aparelho, foto que chegou, fonte carregada)
+// redesenha o dia que está na frente (foto que chegou, fonte carregada)
 function desenhar() {
   const d = pintar(telas[frente], dia);
   legenda(dia, d);
   $('#link').value = `${GERADOR}?${Cal.paramsDeCfg(cfgAtual())}`;
-  try { localStorage.setItem('maratu-cal-aparelho', $('#aparelho').value); } catch {}
 }
 
 // passa para o próximo dia com a troca suave
@@ -315,15 +283,6 @@ new IntersectionObserver(e => { visivel = e[0].isIntersecting; ritmo(); }).obser
 document.addEventListener('visibilitychange', ritmo);
 seq.forEach(n => carregarFoto(Cal.fotoDoDia(n)));
 
-// downloads sempre com o dia de hoje, em resolução cheia e com a foto já carregada
-async function telaDeHoje() {
-  const src = Cal.fotoDoDia(hoje);
-  if (src) { carregarFoto(src); try { await fotos[src].decode(); } catch {} }
-  const cv = document.createElement('canvas'); pintar(cv, hoje, 1); return cv;
-}
-carregarFoto(Cal.fotoDoDia(hoje));
-
-
 // abas de instalação: abre a do aparelho de quem visita
 function aba(qual) {
   for (const [b, pnl] of [['#aba-ios', '#painel-ios'], ['#aba-and', '#painel-and']]) {
@@ -334,19 +293,8 @@ $('#aba-ios').addEventListener('click', () => aba('#aba-ios'));
 $('#aba-and').addEventListener('click', () => aba('#aba-and'));
 document.querySelector('.abas').addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const q = $('#aba-ios').getAttribute('aria-selected') === 'true' ? '#aba-and' : '#aba-ios'; aba(q); $(q).focus(); } });
 if (/android/i.test(navigator.userAgent)) aba('#aba-and');
-if (/android/i.test(navigator.userAgent)) $('#aparelho').value = '1080x2400';
 
 capa();
-$('#aparelho').addEventListener('change', desenhar);
-$('#baixar').addEventListener('click', async () => (await telaDeHoje()).toBlob(b => {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `maratu-calendario-${Cal.isoDn(hoje)}.png`;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-}, 'image/png'));
-const folha = $('#folha');
-$('#ver').addEventListener('click', async () => { $('#folha-img').src = (await telaDeHoje()).toDataURL('image/png'); folha.hidden = false; $('#fechar').focus(); });
-folha.addEventListener('click', e => { if (e.target !== $('#folha-img')) folha.hidden = true; });
-$('#fechar').addEventListener('click', () => { folha.hidden = true; $('#ver').focus(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') folha.hidden = true; });
 $('#copiar').addEventListener('click', async () => {
   const b = $('#copiar');
   try { await navigator.clipboard.writeText($('#link').value); b.textContent = 'Copiado'; }

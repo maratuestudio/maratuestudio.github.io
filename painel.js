@@ -2207,7 +2207,7 @@
   var ETAPAS_POST = [["ideia", "Ideias"], ["aprovado", "Programados"], ["publicado", "Publicados"]];
   var FORMATOS_POST = ["Reels", "Carrossel", "Story", "Post", "Vídeo"], REDES_POST = ["Instagram", "TikTok", "YouTube", "Todas"];
   /* os destinos moram no Worker (GO_DEST); aqui só o nome de cada um */
-  var LINKS_BIO = [["loja", "Loja"], ["servicos", "Serviços"], ["wpp", "WhatsApp, encomenda"], ["contato", "WhatsApp, contato"], ["news", "Newsletter"], ["agenda", "Agenda"], ["parceiros", "Parceiros"], ["ig", "Instagram"], ["tiktok", "TikTok"]];
+  var LINKS_BIO = [["calendario", "Calendário"], ["loja", "Loja"], ["servicos", "Serviços"], ["wpp", "WhatsApp, encomenda"], ["contato", "WhatsApp, contato"], ["news", "Newsletter"], ["agenda", "Agenda"], ["parceiros", "Parceiros"], ["ig", "Instagram"], ["tiktok", "TikTok"]];
   var DIV = { etapa: "ideia", links: null, news: null };
   function posts() { return S.marketing || []; }
   function ligarDivulgacao(raiz) {

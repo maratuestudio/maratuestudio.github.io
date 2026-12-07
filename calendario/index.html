@@ -90,14 +90,15 @@ a{color:inherit}
   line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .trava .barra{position:absolute;bottom:1.2%;left:50%;width:36%;height:.55%;translate:-50% 0;border-radius:9px;background:currentColor;opacity:.85}
 select,.linha-link input{border:1.5px solid var(--linha);border-radius:10px;background:var(--carvao);padding:10px 12px;min-height:46px;width:100%;min-width:0}
-.acoes{display:flex;flex-wrap:wrap;gap:10px}
 
 /* instalar */
 .passos{margin:0;padding:0;list-style:none;counter-reset:p;display:flex;flex-direction:column}
 .passos li{counter-increment:p;display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding-block:12px;border-top:1px solid var(--linha);font-size:.98rem;line-height:1.45}
 .passos li::before{content:counter(p);font-weight:900;color:var(--laranja);font-variant-numeric:tabular-nums}
 .passos b{font-weight:700}
-.linha-link{display:flex;gap:8px}
+.linha-link{display:flex;gap:8px;grid-column:2;margin-top:10px}
+.copiar{min-width:7.5em}
+.passos a{color:inherit;text-underline-offset:3px}
 .linha-link input{flex:1;font-size:.8rem;font-family:ui-monospace,Menlo,monospace;color:var(--areia-2)}
 
 .rodape{padding-block:32px calc(32px + env(safe-area-inset-bottom,0px));border-top:1.5px solid var(--linha);font-size:.85rem;color:var(--areia-2)}
@@ -135,7 +136,7 @@ select,.linha-link input{border:1.5px solid var(--linha);border-radius:10px;back
     </div>
   </aside>
   <div class="uso-texto">
-    <h2 id="t-sobre">Baixe no seu celular e acompanhe o ano direto da tela de bloqueio.</h2>
+    <h2 id="t-sobre">Acompanhe o ano direto da tela de bloqueio do seu celular.</h2>
     <p>O fundo troca sozinho, todo dia. E em 21 datas ele amanhece sergipano: Taieira em Laranjeiras, Barco de Fogo em Estância, Lambe-Sujo no domingo de outubro e os <span id="idade-ze">100</span> anos de Zé Peixe.</p>
     <div class="instalar" id="instalar">
       <div class="abas" role="tablist" aria-label="Seu sistema">
@@ -143,26 +144,27 @@ select,.linha-link input{border:1.5px solid var(--linha);border-radius:10px;back
         <button type="button" role="tab" id="aba-and" aria-controls="painel-and" aria-selected="false" tabindex="-1">Android</button>
       </div>
       <div class="painel" role="tabpanel" id="painel-ios" aria-labelledby="aba-ios">
-        <div class="acoes"><a class="btn" href="Calendario%20MARATU.shortcut" download>Baixar o atalho</a></div>
-      <ol class="passos">
-        <li><span>Abra o arquivo no iPhone e toque em <b>Adicionar Atalho</b>.</span></li>
-        <li><span>Deixe uma <b>foto</b> como fundo da tela bloqueada.</span></li>
-        <li><span>Toque no atalho uma vez e escolha <b>Permitir Sempre</b>.</span></li>
-        <li><span>Em <b>Atalhos › Automação › Nova</b>: <b>Hora do Dia</b>, 00:05, Diariamente, <b>Executar Imediatamente</b>.</span></li>
-        <li><span>Ação <b>Executar Atalho › Calendario MARATU</b>.</span></li>
-      </ol>
+        <ol class="passos">
+          <li><span>Abra o app <a href="shortcuts://"><b>Atalhos</b></a> e vá na aba <b>Automação</b>.</span></li>
+          <li><span>Toque em <b>Nova Automação</b> e depois em <b>Hora do Dia</b>.</span></li>
+          <li><span>Ajuste para <b>00:05</b> e <b>Diariamente</b>.</span></li>
+          <li><span>Marque <b>Executar Imediatamente</b>.</span></li>
+          <li><span>Toque em <b>Criar Novo Atalho</b>.</span></li>
+          <li><span>Adicione <b>Obter Conteúdo do URL</b> e cole este link:</span><div class="linha-link"><input class="link-url" readonly aria-label="Link do papel de parede do dia"><button type="button" class="btn sec copiar" aria-live="polite">Copiar</button></div></li>
+          <li><span>Adicione <b>Definir Foto da Imagem de Fundo</b> e escolha <b>Tela Bloqueada</b>.</span></li>
+          <li><span>Na mesma ação, toque na setinha e desligue <b>Recortar no Tema</b> e <b>Mostrar Pré-visualização</b>.</span></li>
+        </ol>
       </div>
       <div class="painel" role="tabpanel" id="painel-and" aria-labelledby="aba-and" hidden>
-        <div class="linha-link">
-        <input id="link" readonly aria-label="Link do papel de parede do dia">
-        <button type="button" class="btn sec" id="copiar">Copiar</button>
-      </div>
-      <ol class="passos">
-        <li><span>Instale o <b>MacroDroid</b> (grátis, Play Store) e crie uma macro.</span></li>
-        <li><span>Gatilho <b>Dia/Hora</b>: 00:05, todos os dias.</span></li>
-        <li><span>Ação <b>Requisição HTTP</b> com o link copiado, salvando a resposta em arquivo.</span></li>
-        <li><span>Ação <b>Definir Papel de Parede</b> com esse arquivo, na <b>tela de bloqueio</b>.</span></li>
-      </ol>
+        <ol class="passos">
+          <li><span>Instale o <a href="https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid" target="_blank" rel="noopener"><b>MacroDroid</b></a> na Play Store.</span></li>
+          <li><span>Abra o app e toque em <b>Adicionar Macro</b>.</span></li>
+          <li><span>Gatilho: <b>Data/Hora</b> › <b>Dia/Hora</b>. Ajuste para <b>00:05</b>, todos os dias da semana.</span></li>
+          <li><span>Ação: <b>Interações Web</b> › <b>Requisição HTTP</b>, método <b>GET</b>. Cole este link:</span><div class="linha-link"><input class="link-url" readonly aria-label="Link do papel de parede do dia"><button type="button" class="btn sec copiar" aria-live="polite">Copiar</button></div></li>
+          <li><span>Na mesma ação, ligue <b>Bloquear próximas ações até concluir</b>, marque <b>Salvar resposta HTTP em arquivo</b> e use <b>/Download/maratu.png</b>.</span></li>
+          <li><span>Ação: <b>Configurações do Dispositivo</b> › <b>Definir Papel de Parede</b>. Escolha <b>Imagem</b>, <b>Tela de bloqueio</b> e o mesmo arquivo, <b>/Download/maratu.png</b>.</span></li>
+          <li><span>Dê um nome à macro e toque em <b>Criar Macro</b>.</span></li>
+        </ol>
       </div>
     </div>
   </div>
@@ -261,7 +263,7 @@ function legenda(n, d) {
 function desenhar() {
   const d = pintar(telas[frente], dia);
   legenda(dia, d);
-  $('#link').value = `${GERADOR}?${Cal.paramsDeCfg(cfgAtual())}`;
+  for (const e of document.querySelectorAll('.link-url')) e.value = `${GERADOR}?${Cal.paramsDeCfg(cfgAtual())}`;
 }
 
 // passa para o próximo dia com a troca suave
@@ -295,10 +297,10 @@ document.querySelector('.abas').addEventListener('keydown', e => { if (e.key ===
 if (/android/i.test(navigator.userAgent)) aba('#aba-and');
 
 capa();
-$('#copiar').addEventListener('click', async () => {
-  const b = $('#copiar');
-  try { await navigator.clipboard.writeText($('#link').value); b.textContent = 'Copiado'; }
-  catch { $('#link').select(); b.textContent = 'Selecionado'; }
+for (const b of document.querySelectorAll('.copiar')) b.addEventListener('click', async () => {
+  const campo = b.previousElementSibling;
+  try { await navigator.clipboard.writeText(campo.value); b.textContent = 'Copiado'; }
+  catch { campo.setSelectionRange(0, 9999); b.textContent = 'Selecionado'; }
   setTimeout(() => b.textContent = 'Copiar', 1800);
 });
 

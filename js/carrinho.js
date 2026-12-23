@@ -80,6 +80,7 @@
       if (achou) achou.qtd = Math.min(99, achou.qtd + novo.qtd);
       else itens.push(novo);
       grava();
+      recebe();
       if (typeof gtag === 'function') {
         gtag('event', 'add_to_cart', {
           items: [{ item_id: novo.id, item_name: novo.nome, quantity: novo.qtd, price: Math.round(novo.preco / 100) }]
@@ -134,6 +135,14 @@
     botao.classList.toggle('on', n > 0);
     // a barra cobre o pé da página; o corpo cede a altura dela enquanto estiver à vista
     document.body.style.paddingBottom = n > 0 ? '86px' : '';
+  }
+
+  // a sacola da barra cede um pouco, como quem recebe o peso do que entrou
+  function recebe() {
+    var s = botao && botao.querySelector('.mc-barra__conta svg');
+    if (!s || !s.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    s.animate([{ transform: 'none' }, { transform: 'translateY(4px) scale(1.12, .9)', offset: .35 }, { transform: 'none' }],
+      { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   }
 
   // ── gaveta ──
@@ -364,13 +373,15 @@
   var CSS =
     /* Barra clara, como o resto do site: a faixa preta pesava demais no pé da tela.
        Os dois botões seguem a pílula da casa, com borda e sombra dura. */
-    '.mc-barra{position:fixed;left:0;right:0;bottom:0;z-index:95;display:none;align-items:center;' +
+    '.mc-barra{position:fixed;left:0;right:0;bottom:0;z-index:95;display:flex;align-items:center;' +
+      'visibility:hidden;transform:translateY(105%);' +
+      'transition:transform .32s cubic-bezier(.23,1,.32,1),visibility 0s .32s;' +
       'gap:8px;padding:12px clamp(12px,3vw,20px);' +
       'padding-bottom:max(env(safe-area-inset-bottom,0px),12px);' +
       'background:var(--areia,#F0ECE4);color:var(--preto,#0D0D0B);' +
       'border-top:1.5px solid var(--preto,#0D0D0B);' +
       'font-family:Clother,sans-serif;-webkit-tap-highlight-color:transparent}' +
-    '.mc-barra.on{display:flex}' +
+    '.mc-barra.on{visibility:visible;transform:none;transition-delay:0s}' +
     '.mc-barra__conta{display:flex;align-items:center;gap:9px;margin-right:auto;cursor:pointer;' +
       'min-width:0}' +
     '.mc-barra__conta svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;' +
@@ -455,7 +466,7 @@
     '.mc-btn--fraco{background:transparent}' +
     '.mc-nota{font-family:Clother,sans-serif;font-size:.58rem;letter-spacing:.06em;opacity:.5;' +
       'margin:10px 0 0;text-align:center}' +
-    '@media (prefers-reduced-motion:reduce){.mc-gaveta,.mc-fundo,.mc-bolha{transition:none}}';
+    '@media (prefers-reduced-motion:reduce){.mc-gaveta,.mc-fundo,.mc-barra{transition:none}}';
 
   function montaCss() {
     var s = document.createElement('style');
@@ -469,12 +480,14 @@
     montaCss();
     montaBotao();
     // outra aba mexeu no pedido: a lista aqui acompanha
-    window.addEventListener('storage', function (e) {
-      if (e.key !== CHAVE) return;
+    function sincroniza() {
       itens = le();
       pintaBotao();
       if (aberto) pinta();
-    });
+    }
+    window.addEventListener('storage', function (e) { if (e.key === CHAVE) sincroniza(); });
+    // página que volta guardada pelo navegador tem a lista de antes da visita ao produto
+    window.addEventListener('pageshow', function (e) { if (e.persisted) sincroniza(); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', inicia);
   else inicia();

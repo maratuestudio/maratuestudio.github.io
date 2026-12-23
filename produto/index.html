@@ -110,6 +110,18 @@
     }
   </style>
   <script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js"}}</script>
+  <!-- Aqui no head, e não no CSS do corpo: o navegador decide a passagem antes do primeiro
+       desenho. O rel=expect segura esse desenho até a foto existir na página. -->
+  <link rel="expect" href="#pd-foto-img" blocking="render">
+  <style>
+    /* A foto do card viaja até a página do produto e volta (js/passagem.js dá o nome à moldura) */
+    @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+    ::view-transition { pointer-events: none; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
+    ::view-transition-group(foto-produto) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+    ::view-transition-old(foto-produto), ::view-transition-new(foto-produto) { width: 100%; height: 100%; object-fit: cover; }
+    .pd-foto{view-transition-name:foto-produto}
+  </style>
 </head>
 <body>
 <style>
@@ -201,6 +213,8 @@ img{max-width:100%;display:block}
   .pd-galeria{position:sticky;top:96px;max-width:560px}
 }
 
+/* foto nova por cima da atual, só durante a troca; não recebe clique */
+.pd-foto img.pd-foto-nova{position:absolute;inset:0;z-index:1;background:var(--img-fundo);pointer-events:none}
 .pd-foto{position:relative;border:1.5px solid var(--preto);border-radius:8px;
   box-shadow:4px 4px 0 0 var(--preto);overflow:hidden;background:var(--img-fundo);
   aspect-ratio:1/1}
@@ -521,6 +535,45 @@ p,li{text-wrap:pretty}
   var elFoto    = document.getElementById('pd-foto-img');
   var elCorNome = document.getElementById('pd-cor-nome');
 
+  /* Troca de foto. As fotos de um produto têm o mesmo enquadramento, então a passagem suave
+     mostra o objeto mudando: a luminária acende, o interruptor muda de cor. A foto nova entra
+     por cima; clicar de novo no meio só empilha outra, sem pulo. */
+  var fotoAtual = elFoto ? elFoto.src : '';
+  function trocaFoto(url) {
+    if (!elFoto || !url) return;
+    var nova = new Image();
+    nova.src = url;
+    if (nova.src === fotoAtual) return;
+    fotoAtual = nova.src;
+    nova.alt = '';
+    nova.className = 'pd-foto-nova';
+    var pronta = function () {
+      if (fotoAtual !== nova.src) return;            // já pediram outra
+      if (!nova.animate) { elFoto.src = nova.src; return; }
+      elFoto.parentNode.appendChild(nova);
+      var feito = false;
+      var fim = function () {
+        if (feito || fotoAtual !== nova.src) return; // a de cima recolhe todas no fim dela
+        feito = true;
+        elFoto.src = nova.src;
+        var tira = function () {
+          if (fotoAtual !== nova.src) return;
+          document.querySelectorAll('.pd-foto-nova').forEach(function (n) { n.remove(); });
+        };
+        elFoto.decode ? elFoto.decode().then(tira, tira) : tira();
+      };
+      nova.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }).onfinish = fim;
+      setTimeout(fim, 400); // aparelho sobrecarregado atrasa o aviso de fim da animação
+    };
+    nova.decode ? nova.decode().then(pronta, pronta) : (nova.onload = pronta);
+  }
+  // a foto da vez já vem baixando quando o mouse passa na miniatura ou na cor
+  document.querySelectorAll('[data-pd-foto],[data-pd-cor-img]').forEach(function (b) {
+    b.addEventListener('pointerenter', function () {
+      new Image().src = b.getAttribute('data-pd-foto') || b.getAttribute('data-pd-cor-img');
+    }, { once: true });
+  });
+
   var QTD_MAX = P.qtd_max && P.qtd_max > 0 ? P.qtd_max : 20;
 
   function reais(centavos) { return Math.round(centavos / 100); }
@@ -605,7 +658,7 @@ p,li{text-wrap:pretty}
       estado.cor = b.getAttribute('data-pd-cor');
       if (elCorNome) elCorNome.textContent = estado.cor;
       var img = b.getAttribute('data-pd-cor-img');
-      if (img && elFoto) elFoto.src = img;
+      trocaFoto(img);
       atualiza();
     });
   });
@@ -626,7 +679,7 @@ p,li{text-wrap:pretty}
     t.addEventListener('click', function () {
       document.querySelectorAll('[data-pd-foto]').forEach(function (o) { o.classList.remove('selected'); });
       t.classList.add('selected');
-      if (elFoto) elFoto.src = t.getAttribute('data-pd-foto');
+      trocaFoto(t.getAttribute('data-pd-foto'));
     });
   });
 
@@ -649,7 +702,7 @@ p,li{text-wrap:pretty}
       window.MaratuCarrinho.add({
         id: P.id, nome: P.nome, variacao: variacaoTexto(),
         qtd: estado.qtd, preco: precoUnit(),
-        img: elFoto ? elFoto.src.replace('?w=1', '?t=1') : ''
+        img: fotoAtual.replace('?w=1', '?t=1')
       });
       b.textContent = 'Adicionado ao carrinho';
       setTimeout(function () { b.textContent = 'Adicionar ao carrinho'; }, 1800);
@@ -662,14 +715,44 @@ p,li{text-wrap:pretty}
     var img = document.getElementById('pd-lupa-img');
     var fechar = document.getElementById('pd-lupa-fechar');
     if (!caixa || !img || !elFoto) return;
+    var calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var anims = [], saindo = false, limite;
+    /* A ampliação sai da própria foto e volta para ela. Fechar no meio só inverte o
+       caminho, do ponto onde estiver. */
+    function caminho() {
+      var a = elFoto.getBoundingClientRect(), b = img.getBoundingClientRect();
+      if (!b.width || !elFoto.naturalWidth) return 'scale(.96)';
+      // a arte cabe inteira na moldura (contain): o que conta é a arte, não a moldura
+      var k = Math.min(a.width / elFoto.naturalWidth, a.height / elFoto.naturalHeight);
+      var dx = a.left + a.width / 2 - (b.left + b.width / 2);
+      var dy = a.top + a.height / 2 - (b.top + b.height / 2);
+      return 'translate(' + dx + 'px,' + dy + 'px) scale(' + (elFoto.naturalWidth * k / b.width) + ')';
+    }
+    function some() {
+      clearTimeout(limite); saindo = false; caixa.hidden = true;
+      anims.forEach(function (a) { a.cancel(); }); anims = [];
+    }
     function abre() {
-      img.src = elFoto.src;
+      if (!caixa.hidden) return;
+      img.src = fotoAtual;
       img.alt = P.nome;
       caixa.hidden = false;
       document.body.style.overflow = 'hidden';
       fechar.focus();
+      if (!caixa.animate) return;
+      var jeito = { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'both' };
+      anims = [caixa.animate([{ opacity: 0 }, { opacity: 1 }], jeito)];
+      if (!calmo) anims.push(img.animate([{ transform: caminho() }, { transform: 'none' }], jeito));
+      anims[0].onfinish = function () { if (saindo) some(); };
     }
-    function fecha() { caixa.hidden = true; document.body.style.overflow = ''; }
+    function fecha() {
+      document.body.style.overflow = '';
+      if (saindo) return;
+      if (!anims.length) { caixa.hidden = true; return; }
+      saindo = true;
+      anims.forEach(function (a) { a.updatePlaybackRate(-1.5); a.play(); });
+      limite = setTimeout(some, 260); // fecha mesmo se o aviso de fim da animação atrasar
+    }
     elFoto.addEventListener('click', abre);
     fechar.addEventListener('click', fecha);
     caixa.addEventListener('click', function (e) { if (e.target === caixa) fecha(); });
@@ -683,7 +766,8 @@ p,li{text-wrap:pretty}
   }
 })();
 </script>
-<script src="/js/carrinho.js?v=4"></script>
+<script src="/js/carrinho.js?v=5"></script>
+<script src="/js/passagem.js?v=1"></script>
 <script src="/js/tracking.js?v=5"></script>
 <script type="module" src="/js/peca3d.js?v=2"></script>
 </body>

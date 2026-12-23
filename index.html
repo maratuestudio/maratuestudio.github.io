@@ -1020,6 +1020,14 @@
       }
     }
 
+    /* A foto do card viaja até a página do produto e volta (js/passagem.js dá o nome à moldura) */
+    @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+    ::view-transition { pointer-events: none; }
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
+    ::view-transition-group(foto-produto) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+    ::view-transition-old(foto-produto), ::view-transition-new(foto-produto) { width: 100%; height: 100%; object-fit: cover; }
+    /* foto reserva ainda sem arquivo: não mostra o texto alternativo no lugar */
+    .produto-img-wrap img[data-reserva] { visibility: hidden; }
     .produto-img-wrap.poster { aspect-ratio: 3 / 4; }
     .produto-img-wrap.quadrado { aspect-ratio: 1 / 1; }
     .produto-img-wrap img {
@@ -1028,9 +1036,15 @@
       transition: transform 0.2s ease, opacity 0.4s ease;
     }
     @media (hover: hover) and (pointer: fine) { .produto-card:hover .img-principal:not(.com-hover) { transform: scale(1.02); } }
-    .produto-card:hover .img-principal.com-hover { opacity: 0; }
+    /* só com mouse: no toque, o :hover gruda e a segunda foto piscava antes de abrir o produto */
     .img-hover { opacity: 0; }
-    .produto-card:hover .img-hover { opacity: 1; }
+    @media (hover: hover) and (pointer: fine) {
+      .produto-card:hover .img-principal.com-hover { opacity: 0; }
+      .produto-card:hover .img-hover { opacity: 1; }
+    }
+    /* o card afunda na sombra ao ser pressionado, como os botões da casa */
+    .produto-card { -webkit-tap-highlight-color: transparent; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .produto-card:has(> a.produto-img-wrap:active) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 0 var(--preto); }
 
     .tag-badge {
       position: absolute; top: 8px; left: 8px; z-index: 2;
@@ -1643,6 +1657,21 @@
   </style>
   <link rel="stylesheet" href="components/radio/radio.css?v=8">
   <link rel="preconnect" href="https://maratu-api.raphaelnascimento.workers.dev" crossorigin>
+  <!-- o catálogo começa a vir aqui, junto com a página, e o hydrateCatalog usa a resposta.
+       Prioridade baixa: sem isso ele disputa a rede com a foto de abertura no celular lento. -->
+  <script>
+    window.__catalogo = fetch('https://maratu-api.raphaelnascimento.workers.dev/api/catalog', { cache: 'no-store', priority: 'low' })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); });
+    window.__catalogo.catch(function () {}); // quem trata a falha é o hydrateCatalog
+    // Volta do produto com a página remontada do zero: os cards ainda não existem, então a
+    // transição levaria a foto para lugar nenhum. Com a página guardada pelo navegador, ela roda.
+    addEventListener('pagereveal', function (e) {
+      if (!e.viewTransition || document.querySelector('a[data-peca]')) return;
+      try { if (!sessionStorage.getItem('maratu_loja_pos')) return; } catch (err) { return; }
+      e.viewTransition.ready.catch(function () {});
+      e.viewTransition.skipTransition();
+    });
+  </script>
   <link rel="preconnect" href="https://www.googletagmanager.com">
   <link rel="preconnect" href="https://www.google-analytics.com">
   <!-- Google tag (gtag.js) -->
@@ -1925,8 +1954,8 @@
       <div class="produto-card" data-tipo="blusa" data-faixa="blusas">
         <div class="produto-img-wrap quadrado" onclick="abrirLightbox('blusa-azulejo-frente.jpg?v=6','Azulejo Português')">
           <div class="tag-badge"><div class="tag-novo"><span>NOVO</span></div><span class="pill-colecao pill-origens">Origens</span></div>
-          <img class="img-principal com-hover" src="blusa-azulejo-frente.jpg?v=6" alt="Azulejo Português Blusa Preta" loading="lazy" width="701" height="701">
-          <img class="img-hover" src="blusa-azulejo-costas.jpg?v=6" alt="Azulejo Português costas" loading="lazy" width="692" height="693">
+          <img class="img-principal com-hover" data-reserva="blusa-azulejo-frente.jpg?v=6" alt="Azulejo Português Blusa Preta" loading="lazy" width="701" height="701">
+          <img class="img-hover" data-reserva="blusa-azulejo-costas.jpg?v=6" alt="Azulejo Português costas" loading="lazy" width="692" height="693">
           <div class="preco-selo"><span class="preco-valor"><span class="preco-cifrao">R$</span>229</span></div>
         </div>
         <div class="produto-info">
@@ -1944,8 +1973,8 @@
       <div class="produto-card" data-tipo="blusa" data-faixa="blusas">
         <div class="produto-img-wrap quadrado" onclick="abrirLightbox('blusa-maratu-frente.jpg?v=6','Maratu')">
           <div class="tag-badge"><div class="tag-novo"><span>NOVO</span></div><span class="pill-colecao pill-origens">Origens</span></div>
-          <img class="img-principal com-hover" src="blusa-maratu-frente.jpg?v=6" alt="Maratu Blusa Branca" loading="lazy" width="833" height="832">
-          <img class="img-hover" src="blusa-maratu-costas.jpg?v=6" alt="Maratu costas" loading="lazy" width="1022" height="1022">
+          <img class="img-principal com-hover" data-reserva="blusa-maratu-frente.jpg?v=6" alt="Maratu Blusa Branca" loading="lazy" width="833" height="832">
+          <img class="img-hover" data-reserva="blusa-maratu-costas.jpg?v=6" alt="Maratu costas" loading="lazy" width="1022" height="1022">
           <div class="preco-selo"><span class="preco-valor"><span class="preco-cifrao">R$</span>229</span></div>
         </div>
         <div class="produto-info">
@@ -1972,7 +2001,7 @@
       <div class="produto-card" data-tipo="chaveiro" data-faixa="chaveiros">
         <div class="produto-img-wrap quadrado" onclick="abrirLightbox('carranca-chaveiro.webp','Carranca — Chaveiro')">
           <div class="tag-badge"><span class="pill-colecao pill-origens">Origens</span></div>
-          <img class="img-principal" src="carranca-chaveiro.webp" alt="Carranca Chaveiro" loading="lazy" width="1200" height="1200">
+          <img class="img-principal" data-reserva="carranca-chaveiro.webp" alt="Carranca Chaveiro" loading="lazy" width="1200" height="1200">
           <div class="preco-selo"><span class="preco-valor"><span class="preco-cifrao">R$</span>19</span></div>
         </div>
         <div class="produto-info">
@@ -1983,7 +2012,7 @@
       <div class="produto-card" data-tipo="chaveiro" data-faixa="chaveiros">
         <div class="produto-img-wrap quadrado" onclick="abrirLightbox('arcos-chaveiro.webp','Arcos da Orla — Chaveiro')">
           <div class="tag-badge"><span class="pill-colecao pill-origens">Origens</span></div>
-          <img class="img-principal" src="arcos-chaveiro.webp" alt="Arcos da Orla Chaveiro" loading="lazy" width="1200" height="1200">
+          <img class="img-principal" data-reserva="arcos-chaveiro.webp" alt="Arcos da Orla Chaveiro" loading="lazy" width="1200" height="1200">
           <div class="preco-selo"><span class="preco-valor"><span class="preco-cifrao">R$</span>19</span></div>
         </div>
         <div class="produto-info">
@@ -1994,7 +2023,7 @@
       <div class="produto-card" data-tipo="chaveiro" data-faixa="chaveiros">
         <div class="produto-img-wrap quadrado" onclick="abrirLightbox('relogio-chaveiro.webp','Relógio do Mercado — Chaveiro')">
           <div class="tag-badge"><span class="pill-colecao pill-origens">Origens</span></div>
-          <img class="img-principal" src="relogio-chaveiro.webp" alt="Relógio do Mercado Chaveiro" loading="lazy" width="1200" height="1200">
+          <img class="img-principal" data-reserva="relogio-chaveiro.webp" alt="Relógio do Mercado Chaveiro" loading="lazy" width="1200" height="1200">
           <div class="preco-selo"><span class="preco-valor"><span class="preco-cifrao">R$</span>19</span></div>
         </div>
         <div class="produto-info">
@@ -2005,7 +2034,7 @@
       <div class="produto-card" data-tipo="chaveiro" data-faixa="chaveiros">
         <div class="produto-img-wrap quadrado" onclick="abrirLightbox('kit-aracaju-chaveiro.webp','Kit Aracaju — Coleção Completa')">
           <div class="tag-badge"><span class="pill-colecao pill-kit">Kit</span><span class="pill-colecao pill-origens">Origens</span></div>
-          <img class="img-principal" src="kit-aracaju-chaveiro.webp" alt="Kit Aracaju Chaveiro" loading="lazy" width="1200" height="1200">
+          <img class="img-principal" data-reserva="kit-aracaju-chaveiro.webp" alt="Kit Aracaju Chaveiro" loading="lazy" width="1200" height="1200">
           <div class="preco-selo"><span class="preco-riscado">R$79</span><span class="preco-valor"><span class="preco-cifrao">R$</span>69</span></div>
         </div>
         <div class="produto-info">
@@ -2016,7 +2045,7 @@
       <div class="produto-card" data-tipo="chaveiro" data-faixa="chaveiros" data-extra="1">
         <div class="produto-img-wrap quadrado" onclick="abrirLightbox('maratu-chaveiro-tag.jpg','Chaveiro MARATU')">
           <div class="tag-badge"><span class="pill-colecao pill-origens">Origens</span></div>
-          <img class="img-principal" src="maratu-chaveiro-tag.jpg" alt="Chaveiro MARATU" loading="lazy" width="783" height="783">
+          <img class="img-principal" data-reserva="maratu-chaveiro-tag.jpg" alt="Chaveiro MARATU" loading="lazy" width="783" height="783">
           <div class="preco-selo"><span class="preco-valor"><span class="preco-cifrao">R$</span>19</span></div>
         </div>
         <div class="produto-info">
@@ -2044,7 +2073,7 @@
       <div class="produto-card" data-tipo="adesivo" data-faixa="adesivos">
         <div class="produto-img-wrap" style="aspect-ratio: 875 / 1241;" onclick="abrirLightbox('adesivos-origens.webp','Coleção de Adesivos Origens')">
           <div class="tag-badge"><span class="pill-colecao pill-origens">Origens</span></div>
-          <img class="img-principal" src="adesivos-origens.webp" alt="Coleção de Adesivos Origens" loading="lazy" style="object-fit:cover;" width="875" height="1241">
+          <img class="img-principal" data-reserva="adesivos-origens.webp" alt="Coleção de Adesivos Origens" loading="lazy" style="object-fit:cover;" width="875" height="1241">
           <div class="preco-selo"><span class="preco-riscado">R$29</span><span class="preco-valor"><span class="preco-cifrao">R$</span>19</span></div>
         </div>
         <div class="produto-info">
@@ -2499,8 +2528,8 @@
         card.innerHTML =
           '<div class="produto-img-wrap poster" onclick="abrirLightbox(\'' + p.img + '\',\'' + p.nome.replace(/'/g, '&#39;') + '\')">' +
           '<div class="tag-badge"><span class="pill-colecao pill-' + p.colecao + '">' + p.colecao.charAt(0).toUpperCase() + p.colecao.slice(1) + '</span></div>' +
-          '<img class="img-principal com-hover" src="' + p.img + '" alt="' + p.nome + '" loading="lazy">' +
-          '<img class="img-hover" src="' + p.mockup + '" alt="' + p.nome + ' mockup" loading="lazy">' +
+          '<img class="img-principal com-hover" data-reserva="' + p.img + '" alt="' + p.nome + '" loading="lazy">' +
+          '<img class="img-hover" data-reserva="' + p.mockup + '" alt="' + p.nome + ' mockup" loading="lazy">' +
           '<div class="preco-selo">' +
           (p.desconto ? '<span class="preco-riscado">R$' + PRECOS_BASE['A4'] + '</span>' : '') +
           '<span class="preco-valor"><span class="preco-cifrao">R$</span><span id="preco-' + p.id + '">' + precoA4 + '</span></span>' +
@@ -2729,7 +2758,6 @@
     // Hidrata catálogo do D1 (chaveiros, brincos, adesivos, blusas). Se fetch falhar, HTML hardcoded fica.
     (function hydrateCatalog() {
       var R2 = 'https://maratu-api.raphaelnascimento.workers.dev/img/';
-      var API = 'https://maratu-api.raphaelnascimento.workers.dev/api/catalog';
       var GRIDS = {
         chaveiros:  { el: 'grid-chaveiros',  tipo: 'chaveiro',   btnLabel: 'Peça agora', extraFrom: 4 },
         brincos:    { el: 'grid-brincos',    tipo: 'brinco',     btnLabel: 'Peça agora', extraFrom: Infinity },
@@ -2928,9 +2956,19 @@
         } catch (e) { console.warn('[layout] falhou:', e); }
       }
 
-      fetch(API, { cache: 'no-store' })
-        .then(function(r) { return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)); })
+      /* Os cards fixos do HTML são reserva para quando a API falha. As fotos deles só baixam
+         nesse caso: antes, todo visitante baixava as duas levas. */
+      function ligaReserva() {
+        document.querySelectorAll('#loja img[data-reserva]').forEach(function(i) {
+          i.src = i.getAttribute('data-reserva');
+          i.removeAttribute('data-reserva');
+        });
+      }
+      var demora = setTimeout(ligaReserva, 6000);
+
+      window.__catalogo
         .then(function(data) {
+          clearTimeout(demora);
           if (data.precos_base) {
             ['A4','A3','A2','A1'].forEach(function(t){
               var v = Number(data.precos_base[t]);
@@ -2952,6 +2990,7 @@
             if (!items.length) return;
             grid.innerHTML = items.map(function(p) { return cardHTML(p, cfg, !!p.oculto); }).join('');
           });
+          ligaReserva(); // faixa sem nada no catálogo fica com os cards fixos: eles precisam da foto
           applyLayout(data.layout);
           // applyLayout reanexa os marca-bloco ao fim do #loja; recoloca a band de servicos entre eles
           try {
@@ -2987,7 +3026,7 @@
           } catch (e) { console.warn('[seo] JSON-LD produto falhou:', e); }
           if (typeof restauraLoja === 'function') restauraLoja();
         })
-        .catch(function(err) { console.warn('[catalog] fetch falhou, mantendo HTML hardcoded:', err); });
+        .catch(function(err) { clearTimeout(demora); ligaReserva(); console.warn('[catalog] fetch falhou, mantendo HTML hardcoded:', err); });
     })();
 
     /* Adicionar ao carrinho pelo card. Um ouvinte só, porque a grade é remontada a cada
@@ -3047,8 +3086,10 @@
         var pos;
         try { pos = JSON.parse(bruto); } catch (err) { return; }
         if (!pos || Date.now() - pos.em > VALIDADE) return;
-        // só recoloca quem chegou de uma página de peça; link direto pra home abre normal
-        if (document.referrer.indexOf('/produto/') < 0) return;
+        // só recoloca quem chegou de uma página de peça; link direto pra home abre normal.
+        // Pelo botão voltar o referrer é o da primeira visita, então vale o tipo da navegação.
+        var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        if (document.referrer.indexOf('/produto/') < 0 && !(nav && nav.type === 'back_forward')) return;
         state.filtro = pos.filtro || 'todos';
         Object.keys(pos.faixas || {}).forEach(function (f) { state[f] = pos.faixas[f]; });
         if (typeof applyVisibility === 'function') applyVisibility();
@@ -3069,6 +3110,7 @@
   </script>
 
   <script src="aratu-mascote.js?v=11" defer></script>
+  <script src="/js/passagem.js?v=1" defer></script>
 
   <div class="mr-drop" id="mr-drop">
     <div class="mr-drop-inner" id="mr-drop-inner"></div>
@@ -3077,7 +3119,7 @@
   <script src="js/tracking.js?v=5"></script>
   <!-- Pedido montado nas páginas das peças. Aqui a bolha só aparece se já houver item,
        pra quem voltou pra loja poder fechar sem procurar. -->
-  <script src="js/carrinho.js?v=4"></script>
+  <script src="js/carrinho.js?v=5"></script>
   <script src="js/ar-parede.js?v=6" defer></script>
 
   <!-- Parcelamento automático: produtos com preço > R$150 ganham selo "3x sem juros" -->

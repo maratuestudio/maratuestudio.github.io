@@ -130,7 +130,8 @@ function compor(cfg, hoje) {
     T = { ...T, bg: C.preto, bg2: '#161614', feito, hoje: hoje2, falta: rgba(C.areia, .16), txt: C.areia, sub: rgba(C.areia, .6), marca: hoje2 };
   }
   const ini = dn(hj.a, 0, 1), dias = dn(hj.a + 1, 0, 1) - ini, n = hoje - ini;
-  const linha = `faltam ${dias - n - 1} dias · ${Math.round(n / dias * 100)}%`;
+  const falta = dias - n - 1, conta = falta === 0 ? 'último dia do ano' : falta === 1 ? 'falta 1 dia' : `faltam ${falta} dias`;
+  const linha = `${conta} · ${Math.round(n / dias * 100)}%`;
   const out = [{ t:'fundo', c1:T.bg, c2:T.bg2 }];
   // a foto já vem pronta (tratada e com o degradê pro preto) e ocupa o alto, de 0 a 56% da altura
   if (foto) out.push({ t:'foto', src: foto, x: 0, y: 0, w: W, h: H*.56 });
